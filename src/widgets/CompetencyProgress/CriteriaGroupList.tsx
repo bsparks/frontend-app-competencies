@@ -43,10 +43,10 @@ const GroupBlock = ({ group }: { group: CriteriaGroup }) => {
       <p className={LINE_CLASSES}>{groupLine}</p>
       {ruleBoxes.length === 1 && <SubsectionList ruleBox={ruleBoxes[0]} />}
       {ruleBoxes.length > 1 && ruleBoxes.map(ruleBox => {
-        const ruleText = formatRuleText(ruleBox.rule, intl);
+        const ruleText = formatRuleText(ruleBox.rule, intl) ?? intl.formatMessage(messages.ruleOther);
         return (
           <div key={ruleBox.key}>
-            {ruleText !== null && <p className={`${LINE_CLASSES} pl-3`}>{ruleText}</p>}
+            <p className={`${LINE_CLASSES} pl-3`}>{ruleText}</p>
             <SubsectionList ruleBox={ruleBox} />
           </div>
         );
@@ -58,7 +58,7 @@ const GroupBlock = ({ group }: { group: CriteriaGroup }) => {
 /**
  * Lists the requirement groups under one competency, with the separator ("And" or "Or") between
  * them. Each group shows what it requires, then its subsections, with a rule line for each rule
- * box when the group has several. Renders no card or heading of its own.
+ * box when the group has several ("Other requirements" when the rule cannot be described). Renders no card or heading of its own.
  */
 const CriteriaGroupList = ({ tagGroups }: { tagGroups: TagGroups }) => {
   const intl = useIntl();

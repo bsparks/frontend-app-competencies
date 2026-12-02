@@ -36,6 +36,11 @@ const messages = defineMessages({
     defaultMessage: 'at exactly {score}',
     description: 'Rule text for an exact score; {score} is a percentage',
   },
+  ruleOther: {
+    id: 'competencies.progress.ruleOther',
+    defaultMessage: 'Other requirements',
+    description: 'Heading of the subsections of a rule box whose scoring rule the page cannot describe',
+  },
   separatorAnd: {
     id: 'competencies.progress.separatorAnd',
     defaultMessage: 'And',

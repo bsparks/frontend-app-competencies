@@ -51,6 +51,27 @@ describe('CriteriaGroupList', () => {
     expect(screen.queryByText('Or')).not.toBeInTheDocument();
   });
 
+  it('heads an unrecognized rule in a multi-box group with an "Other requirements" line', () => {
+    renderList({
+      separator: 'AND',
+      groups: [group(1, 'all', [
+        box('a', 0.75, [sub(1, 'Quiz 1')]),
+        { key: 'b', rule: { ruleType: 'Other', rulePayload: {} }, subsections: [sub(2, 'Final Project')], hiddenCount: 0 },
+      ])],
+    });
+    const rule75 = screen.getByText('at 75% or better');
+    const other = screen.getByText('Other requirements');
+    expect(other).toHaveClass('text-uppercase');
+    const quizItem = screen.getByText('Quiz 1');
+    const projectItem = screen.getByText('Final Project');
+    // The line sits after Quiz 1's list and before Final Project's list.
+    expect(rule75.compareDocumentPosition(quizItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(quizItem.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(other.compareDocumentPosition(projectItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(other.parentElement as HTMLElement).getAllByRole('listitem').map(li => li.textContent))
+      .toEqual(['Final Project']);
+  });
+
   it('shows just the group line for an unrecognized rule that is the only box', () => {
     renderList({
       separator: 'AND',
