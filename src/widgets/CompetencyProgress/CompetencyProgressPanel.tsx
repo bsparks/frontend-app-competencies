@@ -3,8 +3,8 @@ import { Card } from '@openedx/paragon';
 import useTargetUserId from '@src/data/useTargetUserId';
 
 export interface CompetencyProgressPanelProps {
-  courseId: string,
-  enableProgressGraph?: boolean,
+  courseId: string;
+  enableProgressGraph?: boolean;
 }
 
 /**

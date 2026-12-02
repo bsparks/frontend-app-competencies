@@ -3,7 +3,7 @@ import { Card } from '@openedx/paragon';
 import useTargetUserId from '@src/data/useTargetUserId';
 
 export interface CompetencyProgressSummaryProps {
-  courseId: string,
+  courseId: string;
 }
 
 /**
