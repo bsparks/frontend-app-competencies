@@ -1,0 +1,27 @@
+import { Card } from '@openedx/paragon';
+
+import useTargetUserId from '@src/data/useTargetUserId';
+
+export interface CompetencyProgressSummaryProps {
+  courseId: string,
+}
+
+/**
+ * Placeholder for the competency summary at the top of the Progress tab's
+ * right column.
+ */
+const CompetencyProgressSummary = ({ courseId }: CompetencyProgressSummaryProps) => {
+  const targetUserId = useTargetUserId();
+
+  return (
+    <Card className="mb-4">
+      <Card.Section>
+        <p>A competency summary will appear here.</p>
+        <p className="mb-0">{`Course: ${courseId}`}</p>
+        {targetUserId !== undefined && <p className="mb-0">{`Learner: ${targetUserId}`}</p>}
+      </Card.Section>
+    </Card>
+  );
+};
+
+export default CompetencyProgressSummary;

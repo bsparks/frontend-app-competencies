@@ -1,18 +1,12 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { screen } from '@testing-library/react';
+
+import renderAtProgressRoute from '@src/tests/renderAtProgressRoute';
 
 import useTargetUserId from './useTargetUserId';
 
 const Probe = () => <div data-testid="probe">{useTargetUserId() ?? 'none'}</div>;
 
-const renderAt = (path: string) => render(
-  <MemoryRouter initialEntries={[path]}>
-    <Routes>
-      <Route path="progress" element={<Probe />} />
-      <Route path="progress/:targetUserId" element={<Probe />} />
-    </Routes>
-  </MemoryRouter>,
-);
+const renderAt = (path: string) => renderAtProgressRoute(<Probe />, path);
 
 describe('useTargetUserId', () => {
   it('returns the learner on the staff route', () => {
