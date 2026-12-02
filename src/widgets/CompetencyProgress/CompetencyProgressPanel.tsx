@@ -1,26 +1,37 @@
-import { Card } from '@openedx/paragon';
+import { Fragment } from 'react';
 
-import useTargetUserId from '@src/data/useTargetUserId';
+import { useCompetencyCards } from '@src/data/apiHooks';
+
+import CompetencyCard from './CompetencyCard';
 
 export interface CompetencyProgressPanelProps {
   courseId: string;
 }
 
 /**
- * Placeholder for the competency progress panel in the main column of the
- * Progress tab.
+ * The competency criteria panel in the main column of the Progress tab: for each taxonomy
+ * of the course, a level 2 heading with its name followed by a card for each top-level
+ * competency that has criteria.
+ *
+ * Renders nothing until the criteria and the course outline have loaded, for a course
+ * without criteria, and when either request fails.
  */
 const CompetencyProgressPanel = ({ courseId }: CompetencyProgressPanelProps) => {
-  const targetUserId = useTargetUserId();
+  const { sections, isReady } = useCompetencyCards(courseId);
+
+  if (!isReady) {
+    return null;
+  }
 
   return (
-    <Card className="mb-4">
-      <Card.Section>
-        <p>Competency progress will appear here.</p>
-        <p className="mb-0 text-break">{`Course: ${courseId}`}</p>
-        {targetUserId !== undefined && <p className="mb-0 text-break">{`Learner: ${targetUserId}`}</p>}
-      </Card.Section>
-    </Card>
+    <>
+      {sections.map(section => (
+        <Fragment key={section.taxonomyId}>
+          <h2>{section.name}</h2>
+          {section.cards.map(card => <CompetencyCard key={card.heading.path.join('/')} card={card} />)}
+        </Fragment>
+      ))}
+    </>
   );
 };
 

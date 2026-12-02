@@ -28,8 +28,9 @@ tab of the Learning frontend app.
 The app adds two widgets to the Learning app's Progress tab: a competency
 progress panel at the top of the main column, above the course completion
 card, and a competency summary at the top of the right column, above the
-certificate status panel.  Both are placeholders for now, and both appear on
-every course's Progress tab.
+certificate status panel.  The main-column panel shows the course's competency
+criteria, grouped by taxonomy, and renders nothing for a course without them.
+The summary is still a placeholder, and appears on every course's Progress tab.
 
 This package is a `frontend-base`_ application: a library that plugs into
 the Open edX frontend shell rather than a standalone webpack-bundled MFE.
