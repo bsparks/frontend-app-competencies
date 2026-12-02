@@ -1,8 +1,21 @@
+import { WidgetOperationTypes } from '@openedx/frontend-base';
+
 import { competenciesApp } from './index';
 
 describe('competenciesApp', () => {
-  it('declares the Competencies app id and no slot operations', () => {
+  it('declares the Competencies app id and its two Progress tab operations', () => {
     expect(competenciesApp.appId).toBe('org.openedx.frontend.app.competencies');
-    expect(competenciesApp.slots).toEqual([]);
+    expect(competenciesApp.slots).toEqual([
+      expect.objectContaining({
+        slotId: 'org.openedx.frontend.slot.learning.progressTabCourseCompletion.v1',
+        id: 'org.openedx.frontend.widget.competencies.progressPanel.v1',
+        op: WidgetOperationTypes.PREPEND,
+      }),
+      expect.objectContaining({
+        slotId: 'org.openedx.frontend.slot.learning.progressTabCertificateStatusSidePanel.v1',
+        id: 'org.openedx.frontend.widget.competencies.progressSummary.v1',
+        op: WidgetOperationTypes.PREPEND,
+      }),
+    ]);
   });
 });

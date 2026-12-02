@@ -1,5 +1,9 @@
 import { SlotOperation } from '@openedx/frontend-base';
 
-const slots: SlotOperation[] = [];
+import { slots as competencyProgressSlots } from '@src/widgets/CompetencyProgress';
+
+const slots: SlotOperation[] = [
+  ...competencyProgressSlots,
+];
 
 export default slots;
