@@ -1,0 +1,199 @@
+import { IntlProvider } from '@openedx/frontend-base';
+import {
+  act, fireEvent, render, screen, within,
+} from '@testing-library/react';
+import type { CardNode, CompetencyCardData, TagGroups } from '@src/data/types';
+import CompetencyCard from './CompetencyCard';
+
+// react-bootstrap 1.x, which Paragon's Overlay wraps, still uses defaultProps on a function component.
+const KNOWN_LIBRARY_WARNING = 'Support for defaultProps will be removed from function components';
+
+let unexpectedErrors: unknown[][];
+
+const groups = (rule = 0.8, title = 'Quiz 1'): TagGroups => ({
+  separator: 'AND',
+  groups: [{
+    id: 1,
+    requires: 'all',
+    ruleBoxes: [{
+      key: 'a',
+      rule: { ruleType: 'Grade', rulePayload: { op: 'gte', value: rule, scale: 'percent' } },
+      subsections: [{ criterionId: 1, usageKey: 'block-1', title }],
+      hiddenCount: 0,
+    }],
+  }],
+});
+const GROUP_LINE_80 = 'Complete all of the following at 80% or better';
+const GROUP_LINE_90 = 'Complete all of the following at 90% or better';
+
+const node = (path: string[], overrides: Partial<CardNode> = {}): CardNode => ({
+  path, name: path[path.length - 1], tagId: null, groups: null, children: [], ...overrides,
+});
+
+const renderCard = (card: CompetencyCardData) => render(
+  <IntlProvider locale="en"><CompetencyCard card={card} /></IntlProvider>,
+);
+
+const follows = (first: HTMLElement, second: HTMLElement) => (
+  Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
+);
+
+describe('CompetencyCard', () => {
+  beforeEach(() => {
+    unexpectedErrors = [];
+    jest.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      if (!String(args[0]).includes(KNOWN_LIBRARY_WARNING)) {
+        unexpectedErrors.push(args);
+      }
+    });
+    global.ResizeObserver = jest.fn().mockImplementation(() => (
+      { observe: jest.fn(), unobserve: jest.fn(), disconnect: jest.fn() }
+    ));
+  });
+
+  afterEach(() => {
+    expect(unexpectedErrors).toEqual([]);
+    jest.restoreAllMocks();
+  });
+
+  it('shows a top-level tag with criteria as a level 3 heading with its icon label and group line', () => {
+    renderCard({
+      breadcrumb: [],
+      heading: node(['Communication'], { tagId: 1, groups: groups() }),
+    });
+    const heading = screen.getByRole('heading', { level: 3 });
+    expect(heading).toHaveTextContent('Competency');
+    expect(heading).toHaveTextContent('Communication');
+    expect(within(heading).getByText('Competency')).toHaveClass('sr-only');
+    expect(heading.textContent?.indexOf('Competency')).toBeLessThan(heading.textContent?.indexOf('Communication') as number);
+    expect(screen.getByRole('heading', { name: 'Competency Communication' })).toBe(heading);
+    expect(screen.getByText(GROUP_LINE_80)).toBeInTheDocument();
+    expect(follows(heading, screen.getByText(GROUP_LINE_80))).toBe(true);
+    expect(screen.getAllByText('Competency')).toHaveLength(1);
+  });
+
+  it('shows a heading without criteria with no icon label and one row per child', () => {
+    renderCard({
+      breadcrumb: ['Skills'],
+      heading: node(['Skills', 'Communication'], {
+        children: [
+          node(['Skills', 'Communication', 'Writing'], { tagId: 2, groups: groups(0.8) }),
+          node(['Skills', 'Communication', 'Speaking'], { tagId: 3, groups: groups(0.9) }),
+        ],
+      }),
+    });
+    const heading = screen.getByRole('heading', { level: 3 });
+    expect(heading).toHaveTextContent('Communication');
+    expect(within(heading).queryByText('Competency')).not.toBeInTheDocument();
+    const rows = screen.getAllByRole('heading', { level: 4 });
+    expect(rows.map(row => row.textContent)).toEqual(['CompetencyWriting', 'CompetencySpeaking']);
+    rows.forEach(row => expect(within(row).getByText('Competency')).toHaveClass('sr-only'));
+    expect(screen.getAllByText('Competency')).toHaveLength(2);
+    expect(follows(rows[0], screen.getByText(GROUP_LINE_80))).toBe(true);
+    expect(follows(screen.getByText(GROUP_LINE_80), rows[1])).toBe(true);
+    expect(follows(rows[1], screen.getByText(GROUP_LINE_90))).toBe(true);
+  });
+
+  it('shows the breadcrumb entries in order before the heading, with no tag name as a link', () => {
+    renderCard({
+      breadcrumb: ['Level 1', 'Level 2', 'Level 3', 'Level 4'],
+      heading: node(['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Leaf'], { tagId: 1, groups: groups() }),
+    });
+    const entries = ['Level 1', 'Level 2', 'Level 3', 'Level 4'].map(text => screen.getByText(text));
+    const heading = screen.getByRole('heading', { level: 3 });
+    entries.forEach(entry => expect(entry).toHaveClass('text-break'));
+    expect(follows(entries[0], entries[1])).toBe(true);
+    expect(follows(entries[1], entries[2])).toBe(true);
+    expect(follows(entries[2], entries[3])).toBe(true);
+    expect(follows(entries[3], heading)).toBe(true);
+  });
+
+  it('places the heading group line before a row without criteria, which holds a nested row', () => {
+    const problem = node(['Critical Thinking', 'Problem Definition'], {
+      children: [node(['Critical Thinking', 'Problem Definition', 'Root Cause Analysis'], {
+        tagId: 3, groups: groups(0.9, 'Quiz 2'),
+      })],
+    });
+    renderCard({
+      breadcrumb: [],
+      heading: node(['Critical Thinking'], { tagId: 1, groups: groups(), children: [problem] }),
+    });
+    const headingLine = screen.getByText(GROUP_LINE_80);
+    const problemHeading = screen.getByRole('heading', { level: 4, name: 'Competency Problem Definition' });
+    const rootCauseHeading = screen.getByRole('heading', { level: 5, name: 'Competency Root Cause Analysis' });
+    expect(follows(headingLine, problemHeading)).toBe(true);
+    expect(screen.getAllByText(/^Complete all of the following/)).toHaveLength(2);
+    // Problem Definition has no group line of its own: the only group line after it is Root Cause Analysis's.
+    expect(follows(problemHeading, rootCauseHeading)).toBe(true);
+    expect(follows(problemHeading, screen.getByText(GROUP_LINE_90))).toBe(true);
+    expect(follows(rootCauseHeading, screen.getByText(GROUP_LINE_90))).toBe(true);
+    const indented = rootCauseHeading.closest('.pl-4') as HTMLElement;
+    expect(indented).not.toBeNull();
+    expect(indented).not.toContainElement(problemHeading);
+    expect(indented.parentElement).toContainElement(problemHeading);
+  });
+
+  it('keeps the deepest rows at level 6', () => {
+    const names = ['r1', 'r2', 'r3', 'r4', 'r5'];
+    const chain = names.reduceRight<CardNode | null>((child, _name, index) => node(
+      ['A', ...names.slice(0, index + 1)],
+      { children: child ? [child] : [] },
+    ), null) as CardNode;
+    renderCard({ breadcrumb: [], heading: node(['A'], { children: [chain] }) });
+    const levels = names.map(name => Number(screen.getByRole('heading', { name: `Competency ${name}` }).tagName.slice(1)));
+    expect(levels).toEqual([4, 5, 6, 6, 6]);
+  });
+
+  it('wraps row names rather than truncating them', () => {
+    renderCard({
+      breadcrumb: [],
+      heading: node(['A'], { children: [node(['A', 'Row'], { tagId: 2 })] }),
+    });
+    expect(screen.getByText('Row')).toHaveClass('text-break');
+  });
+
+  it('truncates the heading name in a flex row that lets it shrink', () => {
+    renderCard({ breadcrumb: [], heading: node(['Communication'], { tagId: 1 }) });
+    const heading = screen.getByRole('heading', { level: 3 });
+    expect(heading).toHaveClass('d-flex');
+    const name = screen.getByText('Communication');
+    expect(name).toHaveClass('text-truncate', 'flex-grow-1');
+    expect(heading).toContainElement(name);
+  });
+
+  it('gives each card a unique, valid HTML tooltip id even for awkward or repeated names', async () => {
+    jest.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300);
+    jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+    const heading = node(['Tags & "quotes" <b>', 'a b/c: 1.2'], { tagId: 1 });
+    renderCard({ breadcrumb: [], heading });
+    renderCard({ breadcrumb: [], heading });
+    const names = screen.getAllByText('a b/c: 1.2');
+    const ids: string[] = [];
+    for (const name of names) {
+      // Popper positions the tooltip in a microtask, so each hover runs inside an async act.
+      await act(async () => {
+        fireEvent.mouseEnter(name);
+      });
+      ids.push((document.querySelector('.tooltip') as HTMLElement).id);
+      await act(async () => {
+        fireEvent.mouseLeave(name);
+        fireEvent.blur(name);
+      });
+    }
+    expect(ids).toHaveLength(2);
+    ids.forEach(id => expect(id).toMatch(/^[A-Za-z][A-Za-z0-9_-]*$/));
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it('shows no link', () => {
+    renderCard({
+      breadcrumb: ['Skills'],
+      heading: node(['Skills', 'Communication'], {
+        tagId: 1,
+        groups: groups(),
+        children: [node(['Skills', 'Communication', 'Writing'], { tagId: 2, groups: groups(0.9) })],
+      }),
+    });
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+});
