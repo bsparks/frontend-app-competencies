@@ -6,12 +6,10 @@ import { screen, waitFor, within } from '@testing-library/react';
 import {
   gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
 } from '@src/data/testFixtures';
+import { collectUnexpectedConsoleErrors, stubResizeObserver } from '@src/tests/libraryTestNoise';
 import renderWithProviders from '@src/tests/renderWithProviders';
 
 import CompetencyProgressPanel from './CompetencyProgressPanel';
-
-// react-bootstrap 1.x, which Paragon's Overlay wraps, still uses defaultProps on a function component.
-const KNOWN_LIBRARY_WARNING = 'Support for defaultProps will be removed from function components';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 const usageKey = 'block-v1:edX+DemoX+Demo_Course+type@sequential+block@s1';
@@ -70,21 +68,17 @@ describe('CompetencyProgressPanel', () => {
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     criteriaUrl = `${getSiteConfig().lmsBaseUrl}/api/cbe/v1/courses/${courseId}/criteria/`;
     outlineUrl = `${getSiteConfig().lmsBaseUrl}/api/learning_sequences/v1/course_outline/${courseId}`;
-    unexpectedErrors = [];
-    jest.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
-      if (!String(args[0]).includes(KNOWN_LIBRARY_WARNING)) {
-        unexpectedErrors.push(args);
-      }
-    });
-    global.ResizeObserver = jest.fn().mockImplementation(() => (
-      { observe: jest.fn(), unobserve: jest.fn(), disconnect: jest.fn() }
-    ));
+    unexpectedErrors = collectUnexpectedConsoleErrors();
+    stubResizeObserver();
   });
 
   afterEach(() => {
     axiosMock.restore();
-    expect(unexpectedErrors).toEqual([]);
-    jest.restoreAllMocks();
+    try {
+      expect(unexpectedErrors).toEqual([]);
+    } finally {
+      jest.restoreAllMocks();
+    }
   });
 
   it('shows the taxonomy heading and then a card for each top-level competency with criteria', async () => {

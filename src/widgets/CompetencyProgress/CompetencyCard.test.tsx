@@ -3,10 +3,8 @@ import {
   act, fireEvent, render, screen, within,
 } from '@testing-library/react';
 import type { CardNode, CompetencyCardData, TagGroups } from '@src/data/types';
+import { collectUnexpectedConsoleErrors, stubResizeObserver } from '@src/tests/libraryTestNoise';
 import CompetencyCard from './CompetencyCard';
-
-// react-bootstrap 1.x, which Paragon's Overlay wraps, still uses defaultProps on a function component.
-const KNOWN_LIBRARY_WARNING = 'Support for defaultProps will be removed from function components';
 
 let unexpectedErrors: unknown[][];
 
@@ -40,20 +38,16 @@ const follows = (first: HTMLElement, second: HTMLElement) => (
 
 describe('CompetencyCard', () => {
   beforeEach(() => {
-    unexpectedErrors = [];
-    jest.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
-      if (!String(args[0]).includes(KNOWN_LIBRARY_WARNING)) {
-        unexpectedErrors.push(args);
-      }
-    });
-    global.ResizeObserver = jest.fn().mockImplementation(() => (
-      { observe: jest.fn(), unobserve: jest.fn(), disconnect: jest.fn() }
-    ));
+    unexpectedErrors = collectUnexpectedConsoleErrors();
+    stubResizeObserver();
   });
 
   afterEach(() => {
-    expect(unexpectedErrors).toEqual([]);
-    jest.restoreAllMocks();
+    try {
+      expect(unexpectedErrors).toEqual([]);
+    } finally {
+      jest.restoreAllMocks();
+    }
   });
 
   it('shows a top-level tag with criteria as a level 3 heading with its icon label and group line', () => {

@@ -9,14 +9,12 @@ import {
   gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
 } from '@src/data/testFixtures';
 import { competenciesApp } from '@src/index';
+import { collectUnexpectedConsoleErrors, stubResizeObserver } from '@src/tests/libraryTestNoise';
 import renderAtProgressRoute from '@src/tests/renderAtProgressRoute';
 import renderWithProviders from '@src/tests/renderWithProviders';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 const usageKey = 'block-v1:edX+DemoX+Demo_Course+type@sequential+block@s1';
-
-// react-bootstrap 1.x, which Paragon's Overlay wraps, still uses defaultProps on a function component.
-const KNOWN_LIBRARY_WARNING = 'Support for defaultProps will be removed from function components';
 
 const criteriaResponse = makeResponse({
   taxonomies: [{ id: 1, name: 'Workplace Skills' }],
@@ -48,21 +46,17 @@ describe('CompetencyProgress widgets rendered through their slots', () => {
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     criteriaUrl = `${getSiteConfig().lmsBaseUrl}/api/cbe/v1/courses/${courseId}/criteria/`;
     outlineUrl = `${getSiteConfig().lmsBaseUrl}/api/learning_sequences/v1/course_outline/${courseId}`;
-    unexpectedErrors = [];
-    jest.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
-      if (!String(args[0]).includes(KNOWN_LIBRARY_WARNING)) {
-        unexpectedErrors.push(args);
-      }
-    });
-    global.ResizeObserver = jest.fn().mockImplementation(() => (
-      { observe: jest.fn(), unobserve: jest.fn(), disconnect: jest.fn() }
-    ));
+    unexpectedErrors = collectUnexpectedConsoleErrors();
+    stubResizeObserver();
   });
 
   afterEach(() => {
     axiosMock.restore();
-    expect(unexpectedErrors).toEqual([]);
-    jest.restoreAllMocks();
+    try {
+      expect(unexpectedErrors).toEqual([]);
+    } finally {
+      jest.restoreAllMocks();
+    }
   });
 
   it('puts the panel before the default content of the main column slot', async () => {

@@ -1,10 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { collectUnexpectedConsoleErrors } from '@src/tests/libraryTestNoise';
 import TruncatedName from './TruncatedName';
 
 const NAME = 'A very long competency name that does not fit';
 const TOOLTIP_ID = 'name-tooltip-1';
-// react-bootstrap 1.x, which Paragon's Overlay wraps, still uses defaultProps on a function component.
-const KNOWN_LIBRARY_WARNING = 'Support for defaultProps will be removed from function components';
 
 let observerCallback: () => void;
 let disconnect: jest.Mock;
@@ -30,12 +29,7 @@ describe('TruncatedName', () => {
   beforeEach(() => {
     scrollWidth = 100;
     clientWidth = 100;
-    unexpectedErrors = [];
-    jest.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
-      if (!String(args[0]).includes(KNOWN_LIBRARY_WARNING)) {
-        unexpectedErrors.push(args);
-      }
-    });
+    unexpectedErrors = collectUnexpectedConsoleErrors();
     disconnect = jest.fn();
     global.ResizeObserver = jest.fn().mockImplementation((callback: () => void) => {
       observerCallback = callback;
@@ -46,9 +40,12 @@ describe('TruncatedName', () => {
   });
 
   afterEach(() => {
-    expect(unexpectedErrors).toEqual([]);
     jest.useRealTimers();
-    jest.restoreAllMocks();
+    try {
+      expect(unexpectedErrors).toEqual([]);
+    } finally {
+      jest.restoreAllMocks();
+    }
   });
 
   describe('when the name fits', () => {
