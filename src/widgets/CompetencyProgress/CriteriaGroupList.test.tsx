@@ -26,6 +26,17 @@ describe('CriteriaGroupList', () => {
     expect(screen.getByRole('listitem')).toHaveTextContent('Quiz 1');
   });
 
+  it('keeps list semantics on each subsection list for Safari with VoiceOver', () => {
+    renderList({
+      separator: 'AND',
+      groups: [group(1, 'all', [box('a', 0.75, [sub(1, 'Quiz 1')]), box('b', 0.9, [sub(2, 'Final Project')])])],
+    });
+    const lists = screen.getAllByRole('list');
+    expect(lists).toHaveLength(2);
+    // Paragon's `list-unstyled` sets `list-style: none`, which makes Safari drop the implicit list role.
+    lists.forEach(list => expect(list).toHaveAttribute('role', 'list'));
+  });
+
   it('shows an any-of group with its single rule on the group line', () => {
     renderList({ separator: 'AND', groups: [group(1, 'any', [box('a', 0.8, [sub(1, 'Quiz 1')])])] });
     expect(screen.getByText('Complete any of the following at 80% or better')).toBeInTheDocument();

@@ -11,7 +11,8 @@ const SubsectionList = ({ ruleBox }: { ruleBox: RuleBox }) => {
     return null;
   }
   return (
-    <ul className="list-unstyled pl-3 mb-2">
+    // Paragon's `list-unstyled` sets `list-style: none`, so Safari with VoiceOver drops the list role without this.
+    <ul role="list" className="list-unstyled pl-3 mb-2">
       {ruleBox.subsections.map(subsection => (
         <li key={subsection.criterionId} className="text-break">{subsection.title}</li>
       ))}
