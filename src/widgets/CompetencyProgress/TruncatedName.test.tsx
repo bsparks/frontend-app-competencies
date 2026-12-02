@@ -155,6 +155,22 @@ describe('TruncatedName', () => {
     });
   });
 
+  it('does not show the tooltip again on its own when the name overflows again', async () => {
+    truncate();
+    renderName();
+    await interact(() => fireEvent.focus(getName()));
+    expect(getTooltip()).toBeInTheDocument();
+    scrollWidth = 100;
+    await interact(() => observerCallback());
+    expect(queryTooltip()).not.toBeInTheDocument();
+    truncate();
+    await interact(() => observerCallback());
+    expect(getName()).toHaveAttribute('tabindex', '0');
+    expect(queryTooltip()).not.toBeInTheDocument();
+    await interact(() => fireEvent.mouseEnter(getName()));
+    expect(getTooltip()).toBeInTheDocument();
+  });
+
   it('becomes truncated when the observer reports a narrower column', async () => {
     renderName();
     expect(getName()).not.toHaveAttribute('tabindex');

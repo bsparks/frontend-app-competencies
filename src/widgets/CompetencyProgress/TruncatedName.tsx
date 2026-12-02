@@ -32,7 +32,13 @@ const TruncatedName = ({ name, tooltipId }: TruncatedNameProps) => {
     if (!element) {
       return undefined;
     }
-    const measure = () => setIsTruncated(element.scrollWidth > element.clientWidth);
+    const measure = () => {
+      const overflows = element.scrollWidth > element.clientWidth;
+      setIsTruncated(overflows);
+      if (!overflows) {
+        setIsShown(false);
+      }
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
