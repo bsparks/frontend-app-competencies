@@ -110,7 +110,8 @@ would leave the widgets unable to read the route.
 These steps overwrite the Learning checkout's ``site.config.dev.tsx`` and
 change its ``package-lock.json``.  Keep both changes out of any Learning
 commit, and undo them with ``git checkout site.config.dev.tsx
-package-lock.json`` when you are done.
+package-lock.json`` when you are done.  Also unmount this repository with
+``sudo umount packages/frontend-app-competencies``.
 
 ``example.site.config.dev.tsx`` is Learning's own development site config
 with ``competenciesApp`` added to its ``apps``, served on port 1994 so that
@@ -177,7 +178,10 @@ The layout follows the standard `frontend-base app layout`_:
 - ``src/index.ts`` - the package's public exports (this is a library)
 - ``src/slots.tsx`` - the slot operations the app applies to the shell
 - ``src/slots/`` - the slots this app offers to consumers
+- ``src/tests/`` - helpers shared by the tests; not published
 - ``src/widgets/`` - the widgets this app inserts into slots
+- ``src/widgets/CompetencyProgress/`` - the two Progress tab widgets and their
+  slot operations
 
 .. _frontend-base app layout: https://github.com/openedx/frontend-base/blob/main/docs/how_tos/migrate-frontend-app.md#src-file-structure
 

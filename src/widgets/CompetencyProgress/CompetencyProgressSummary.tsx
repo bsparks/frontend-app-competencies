@@ -17,8 +17,8 @@ const CompetencyProgressSummary = ({ courseId }: CompetencyProgressSummaryProps)
     <Card className="mb-4">
       <Card.Section>
         <p>A competency summary will appear here.</p>
-        <p className="mb-0">{`Course: ${courseId}`}</p>
-        {targetUserId !== undefined && <p className="mb-0">{`Learner: ${targetUserId}`}</p>}
+        <p className="mb-0 text-break">{`Course: ${courseId}`}</p>
+        {targetUserId !== undefined && <p className="mb-0 text-break">{`Learner: ${targetUserId}`}</p>}
       </Card.Section>
     </Card>
   );

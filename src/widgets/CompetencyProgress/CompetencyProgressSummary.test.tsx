@@ -15,6 +15,11 @@ describe('CompetencyProgressSummary', () => {
     expect(screen.getByText('Course: course-v1:edX+DemoX+Demo_Course')).toBeInTheDocument();
   });
 
+  it('lets a long course key wrap', () => {
+    renderAt('/progress');
+    expect(screen.getByText('Course: course-v1:edX+DemoX+Demo_Course')).toHaveClass('text-break');
+  });
+
   it('names no learner on the learner route', () => {
     renderAt('/progress');
     expect(screen.queryByText(/^Learner:/)).not.toBeInTheDocument();
@@ -23,5 +28,6 @@ describe('CompetencyProgressSummary', () => {
   it('names the learner on the staff route', () => {
     renderAt('/progress/42');
     expect(screen.getByText('Learner: 42')).toBeInTheDocument();
+    expect(screen.getByText('Learner: 42')).toHaveClass('text-break');
   });
 });
