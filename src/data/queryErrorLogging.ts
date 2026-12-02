@@ -6,7 +6,9 @@ import { appId } from '@src/constants';
 
 const appQueries = { queryKey: [appId] };
 
-// Clients this app already listens to.  The subscription is never removed.
+// Clients this app already listens to.  The subscription is never removed: the listener is
+// shared by every component on the client, so a per-hook cleanup would remove it while other
+// components on the same client still need it.
 const subscribedClients = new WeakSet<QueryClient>();
 
 const logAppQueryError = (event: QueryCacheNotifyEvent) => {

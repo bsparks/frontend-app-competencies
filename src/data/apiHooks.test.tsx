@@ -129,7 +129,9 @@ describe('competency card hooks', () => {
   });
 
   it('logs a failing query whose key starts with the app ID', async () => {
+    axiosMock.onGet(criteriaUrl).reply(200, makeResponse({}));
     renderHook(() => useCourseCompetencyCriteria(courseId), { wrapper });
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     const error = new Error('boom');
 
     await queryClient.fetchQuery({
@@ -138,5 +140,6 @@ describe('competency card hooks', () => {
     }).catch(() => {});
 
     expect(loggingService.logError).toHaveBeenCalledWith(error, undefined);
+    expect(loggingService.logError).toHaveBeenCalledTimes(1);
   });
 });

@@ -35,7 +35,7 @@ const CompetencyRow = ({ node, depth }: { node: CardNode; depth: number }) => (
     {node.groups !== null && <CriteriaGroupList tagGroups={node.groups} />}
     {node.children.length > 0 && (
       <div className="pl-4">
-        {node.children.map(child => <CompetencyRow key={child.path.join('/')} node={child} depth={depth + 1} />)}
+        {node.children.map(child => <CompetencyRow key={JSON.stringify(child.path)} node={child} depth={depth + 1} />)}
       </div>
     )}
   </div>
@@ -68,7 +68,7 @@ const CompetencyCard = ({ card }: { card: CompetencyCardData }) => {
           <TruncatedName name={heading.name} tooltipId={tooltipId} />
         </h3>
         {heading.groups !== null && <CriteriaGroupList tagGroups={heading.groups} />}
-        {heading.children.map(child => <CompetencyRow key={child.path.join('/')} node={child} depth={0} />)}
+        {heading.children.map(child => <CompetencyRow key={JSON.stringify(child.path)} node={child} depth={0} />)}
       </Card.Section>
     </Card>
   );
