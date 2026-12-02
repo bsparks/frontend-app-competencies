@@ -124,6 +124,25 @@ describe('CompetencyProgressPanel', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' })).toBeInTheDocument();
   });
 
+  it('still shows the panel when the outline lists none of the criteria subsections', async () => {
+    axiosMock.onGet(criteriaUrl).reply(200, twoTaxonomiesResponse);
+    axiosMock.onGet(outlineUrl).reply(200, {
+      course_key: courseId,
+      outline: makeOutline({ 'block-v1:edX+DemoX+Demo_Course+type@sequential+block@other': 'Other' }),
+    });
+
+    const { container } = renderPanel();
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' })).toBeInTheDocument();
+    expect(container).not.toBeEmptyDOMElement();
+    expect(screen.getByRole('heading', { level: 3, name: 'Competency Communication' })).toBeInTheDocument();
+    expect(screen.getAllByText('Complete all of the following at 80% or better')).toHaveLength(2);
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    items.forEach(item => expect(item).toHaveTextContent('1 more subsection that isn\'t visible to you'));
+    expect(screen.queryByText('Quiz A')).not.toBeInTheDocument();
+  });
+
   it('renders nothing while the requests are pending', async () => {
     axiosMock.onGet(criteriaUrl).reply(() => new Promise(() => {}));
 

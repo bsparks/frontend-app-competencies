@@ -141,6 +141,36 @@ describe('CriteriaGroupList', () => {
     });
   });
 
+  it('keeps the rule line of a hidden subsection, with only the note under it', () => {
+    renderList({
+      separator: 'AND',
+      groups: [group(1, 'all', [box('a', 0.75, [sub(1, 'Quiz 1')]), box('b', 0.9, [], 1)])],
+    });
+    expect(screen.getByText('Complete all of the following')).toBeInTheDocument();
+    const rule75 = screen.getByText('at 75% or better');
+    expect(within(rule75.parentElement as HTMLElement).getAllByRole('listitem').map(li => li.textContent))
+      .toEqual(['Quiz 1']);
+    const rule90 = screen.getByText('at 90% or better');
+    expect(within(rule90.parentElement as HTMLElement).getAllByRole('listitem').map(li => li.textContent))
+      .toEqual(['1 more subsection that isn\'t visible to you']);
+  });
+
+  it('keeps a group whose subsections are all hidden between its neighbours', () => {
+    renderList({
+      separator: 'AND',
+      groups: [
+        group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')])]),
+        group(2, 'all', [box('b', 0.8, [], 2)]),
+        group(3, 'all', [box('c', 0.8, [sub(3, 'Quiz 3')])]),
+      ],
+    });
+    const lines = screen.getAllByText('Complete all of the following at 80% or better');
+    expect(lines).toHaveLength(3);
+    expect(screen.getAllByText('And')).toHaveLength(2);
+    const items = within(lines[1].parentElement as HTMLElement).getAllByRole('listitem');
+    expect(items.map(li => li.textContent)).toEqual(['2 more subsections that aren\'t visible to you']);
+  });
+
   it('renders two criteria on the same subsection as two rows without key warnings', () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     renderList({

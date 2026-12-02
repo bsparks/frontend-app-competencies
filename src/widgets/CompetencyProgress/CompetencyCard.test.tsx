@@ -127,6 +127,39 @@ describe('CompetencyCard', () => {
     expect(indented.parentElement).toContainElement(problemHeading);
   });
 
+  it('shows a row whose subsections are all hidden beside a row with a named subsection', () => {
+    const hidden: TagGroups = {
+      separator: 'AND',
+      groups: [{
+        id: 2,
+        requires: 'all',
+        ruleBoxes: [{
+          key: 'h',
+          rule: { ruleType: 'Grade', rulePayload: { op: 'gte', value: 0.9, scale: 'percent' } },
+          subsections: [],
+          hiddenCount: 1,
+        }],
+      }],
+    };
+    renderCard({
+      breadcrumb: [],
+      heading: node(['Critical Thinking'], {
+        children: [
+          node(['Critical Thinking', 'Analysis'], { tagId: 2, groups: groups(0.8, 'Quiz 1') }),
+          node(['Critical Thinking', 'Inference'], { tagId: 3, groups: hidden }),
+        ],
+      }),
+    });
+    const analysis = screen.getByRole('heading', { level: 4, name: 'Competency Analysis' });
+    const inference = screen.getByRole('heading', { level: 4, name: 'Competency Inference' });
+    expect(follows(analysis, screen.getByText(GROUP_LINE_80))).toBe(true);
+    expect(follows(screen.getByText('Quiz 1'), inference)).toBe(true);
+    const inferenceLine = screen.getByText(GROUP_LINE_90);
+    expect(follows(inference, inferenceLine)).toBe(true);
+    const items = within(inferenceLine.parentElement as HTMLElement).getAllByRole('listitem');
+    expect(items.map(li => li.textContent)).toEqual(['1 more subsection that isn\'t visible to you']);
+  });
+
   it('keeps the deepest rows at level 6', () => {
     const names = ['r1', 'r2', 'r3', 'r4', 'r5'];
     const chain = names.reduceRight<CardNode | null>((child, _name, index) => node(

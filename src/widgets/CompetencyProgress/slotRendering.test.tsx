@@ -116,6 +116,23 @@ describe('CompetencyProgress widgets rendered through their slots', () => {
     expect(container.firstElementChild).toBe(screen.getByTestId('default-content'));
   });
 
+  it('renders only the default content of the main column slot when the criteria request fails', async () => {
+    axiosMock.onGet(criteriaUrl).reply(404);
+
+    const { container, queryClient } = renderWithProviders(
+      <Slot id={progressTabCourseCompletionSlotId} courseId={courseId} enableProgressGraph>
+        <div data-testid="default-content" />
+      </Slot>,
+      '/progress',
+    );
+
+    await waitFor(() => expect(requestsTo(criteriaUrl)).toHaveLength(1));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(requestsTo(outlineUrl)).toHaveLength(0);
+    expect(container.children).toHaveLength(1);
+    expect(container.firstElementChild).toBe(screen.getByTestId('default-content'));
+  });
+
   it('names the learner in a widget rendered by the slot on the staff route', () => {
     renderAtProgressRoute(
       <Slot id={progressTabCertificateStatusSidePanelSlotId} courseId={courseId} />,

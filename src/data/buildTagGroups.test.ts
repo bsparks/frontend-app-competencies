@@ -141,6 +141,22 @@ describe('buildTagGroups', () => {
     expect(result.groups[0].ruleBoxes[0].hiddenCount).toBe(1);
   });
 
+  it('keeps the rule box of a hidden subsection beside the box of a visible one', () => {
+    const groups = [group(1, null), group(2, 1), group(3, 2, { logic_operator: 'AND' })];
+    const criteria = [criterion(1, 3, 'q1', gradeRule('gte', 0.75)), criterion(2, 3, 'gone', gradeRule('gte', 0.9))];
+    const result = build(groups, criteria, { q1: 'Quiz 1' }).get(1)!;
+    expect(result.groups).toHaveLength(1);
+    expect(result.groups[0].requires).toBe('all');
+    const boxes = result.groups[0].ruleBoxes;
+    expect(boxes).toHaveLength(2);
+    expect(boxes[0].rule.rulePayload.value).toBe(0.75);
+    expect(boxes[0].subsections.map(s => s.title)).toEqual(['Quiz 1']);
+    expect(boxes[0].hiddenCount).toBe(0);
+    expect(boxes[1].rule.rulePayload.value).toBe(0.9);
+    expect(boxes[1].subsections).toEqual([]);
+    expect(boxes[1].hiddenCount).toBe(1);
+  });
+
   it('leaves out a criterion whose group is not in the response, without throwing', () => {
     const criteria = [criterion(1, 99, 'q1'), criterion(2, 3, 'q1')];
     const boxes = build(base, criteria, { q1: 'Quiz 1' }).get(1)!.groups[0].ruleBoxes;
