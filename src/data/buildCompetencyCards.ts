@@ -86,15 +86,17 @@ const buildCards = (
 /**
  * Lays the response's competencies out as cards grouped by taxonomy.
  *
- * Each tag with criteria heads its own card when it is top-level or has another tag with criteria
- * below it; otherwise its parent heads the card. A card whose heading sits below another card's
- * heading merges into that card. A card is a tree of tags rooted at its heading, holding the tags
- * on the path to each tag with criteria. The breadcrumb is the heading's ancestors. Nodes whose tag
- * has criteria carry its competency id and its groups, or `groups: null` when the tag has no
- * course-level group; other nodes carry `tagId: null`. Siblings and cards are ordered by the
- * lowest position in `competencies` of a tag with criteria at or below them. A competency with an
- * empty lineage or an unknown taxonomy is left out. Sections are sorted by taxonomy name, and a
- * taxonomy without cards has no section.
+ * - Heading: a tag with criteria heads its own card when it is top-level or has another tag
+ *   with criteria below it; otherwise its parent heads the card. A card whose heading sits
+ *   below another card's heading merges into that card.
+ * - Card: a tree of tags rooted at its heading, holding the tags on the path to each tag with
+ *   criteria. The breadcrumb is the heading's ancestors.
+ * - Nodes: a node whose tag has criteria carries its competency id and its groups, or
+ *   `groups: null` when the tag has no course-level group. Other nodes carry `tagId: null`.
+ * - Order: siblings and cards are ordered by the lowest position in `competencies` of a tag
+ *   with criteria at or below them. Sections are sorted by taxonomy name.
+ * - Left out: a competency with an empty lineage or an unknown taxonomy, and a taxonomy
+ *   without cards.
  */
 export const buildCompetencyCards = (
   response: CourseCriteriaResponse,

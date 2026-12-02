@@ -42,9 +42,9 @@ const CompetencyRow = ({ node, depth }: { node: CardNode; depth: number }) => (
 );
 
 /**
- * A card for one top-level competency of a taxonomy: its breadcrumb of ancestor names (plain
- * text), its name as a level 3 heading that is cut short with an ellipsis when too wide, the
- * requirement groups of the competency itself, and a nested row for each competency beneath it.
+ * A card headed by one competency: the breadcrumb of the heading's ancestor names (plain text),
+ * the heading's name as a level 3 heading that is cut short with an ellipsis when too wide, the
+ * heading competency's own requirement groups, and a nested row for each competency beneath it.
  *
  * The heading carries the competency icon only when the competency itself has requirements in
  * the course; every row carries it. No name in the card is a link.

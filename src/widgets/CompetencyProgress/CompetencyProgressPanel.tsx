@@ -10,8 +10,7 @@ export interface CompetencyProgressPanelProps {
 
 /**
  * The competency criteria panel in the main column of the Progress tab: for each taxonomy
- * of the course, a level 2 heading with its name followed by a card for each top-level
- * competency that has criteria.
+ * of the course, a level 2 heading with its name followed by that taxonomy's cards.
  *
  * Renders nothing until the criteria and the course outline have loaded, for a course
  * without criteria, and when either request fails.
