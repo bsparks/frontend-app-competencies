@@ -107,6 +107,11 @@ checkout's ``node_modules``.  Do not run ``npm install`` inside this
 repository while it is mounted: a second copy of ``react-router-dom`` there
 would leave the widgets unable to read the route.
 
+These steps overwrite the Learning checkout's ``site.config.dev.tsx`` and
+change its ``package-lock.json``.  Keep both changes out of any Learning
+commit, and undo them with ``git checkout site.config.dev.tsx
+package-lock.json`` when you are done.
+
 ``example.site.config.dev.tsx`` is Learning's own development site config
 with ``competenciesApp`` added to its ``apps``, served on port 1994 so that
 it does not collide with a Learning app that Tutor is already serving on
@@ -120,12 +125,16 @@ keep it rebuilding in one terminal, from the mounted path:
     cd packages/frontend-app-competencies
     npm run watch:build
 
-Then start the Learning dev server in another terminal, from the root of the
-Learning checkout:
+Wait for the first build to finish, then start the Learning dev server in
+another terminal, from the root of the Learning checkout:
 
 .. code-block:: sh
 
     PORT=1994 PUBLIC_PATH=/learning npx openedx dev
+
+Run this command rather than ``npm run dev`` or ``npm run dev:packages``,
+which always serve on port 2000.  The port must match the ``baseUrl`` in the
+site config.
 
 Open a course's Progress tab at
 ``http://apps.local.openedx.io:1994/learning/course/<course id>/progress``.
