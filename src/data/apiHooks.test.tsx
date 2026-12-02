@@ -8,7 +8,7 @@ import { appId } from '@src/constants';
 
 import { useCompetencyCards, useCourseCompetencyCriteria } from './apiHooks';
 import { buildCompetencyCards } from './buildCompetencyCards';
-import { gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse } from './testFixtures';
+import { gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse } from '@src/tests/competencyFixtures';
 
 describe('competency card hooks', () => {
   const courseId = 'course-v1:Org1+Python100+Fall2026';

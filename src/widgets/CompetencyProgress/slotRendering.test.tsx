@@ -7,7 +7,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { progressTabCertificateStatusSidePanelSlotId, progressTabCourseCompletionSlotId } from '@src/constants';
 import {
   gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
-} from '@src/data/testFixtures';
+} from '@src/tests/competencyFixtures';
 import { competenciesApp } from '@src/index';
 import { collectUnexpectedConsoleErrors, stubResizeObserver } from '@src/tests/libraryTestNoise';
 import renderAtProgressRoute from '@src/tests/renderAtProgressRoute';

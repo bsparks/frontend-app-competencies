@@ -1,5 +1,5 @@
 import { isRecognizedRule, ruleKey } from '@src/data/rules';
-import { gradeRule } from '@src/data/testFixtures';
+import { gradeRule } from '@src/tests/competencyFixtures';
 
 const grade = (rulePayload: Record<string, unknown>) => ({ ruleType: 'Grade', rulePayload });
 

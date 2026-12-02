@@ -1,7 +1,7 @@
 import { initializeMockApp } from '@openedx/frontend-base';
 
 import { buildTagGroups } from '@src/data/buildTagGroups';
-import { gradeRule, makeOutline, makeResponse } from '@src/data/testFixtures';
+import { gradeRule, makeOutline, makeResponse } from '@src/tests/competencyFixtures';
 import type { RawCriterion, RawGroup } from '@src/data/types';
 
 const competency = { id: 1, name: 'Root Cause Analysis', external_id: null, lineage: ['Root Cause Analysis'], taxonomy_id: 1 };

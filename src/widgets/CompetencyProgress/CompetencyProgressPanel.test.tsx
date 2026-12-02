@@ -5,7 +5,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 
 import {
   gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
-} from '@src/data/testFixtures';
+} from '@src/tests/competencyFixtures';
 import { collectUnexpectedConsoleErrors, stubResizeObserver } from '@src/tests/libraryTestNoise';
 import renderWithProviders from '@src/tests/renderWithProviders';
 

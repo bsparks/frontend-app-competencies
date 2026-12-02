@@ -1,5 +1,5 @@
 import { buildCompetencyCards } from '@src/data/buildCompetencyCards';
-import { makeCompetency, makeGroupChain, makeOutline, makeResponse } from '@src/data/testFixtures';
+import { makeCompetency, makeGroupChain, makeOutline, makeResponse } from '@src/tests/competencyFixtures';
 import type { CardNode, RawCompetency, RawTaxonomy } from '@src/data/types';
 
 const outline = makeOutline({});
