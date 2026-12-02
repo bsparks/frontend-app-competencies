@@ -1,0 +1,141 @@
+import { IntlProvider } from '@openedx/frontend-base';
+import { render, screen, within } from '@testing-library/react';
+import type { CriteriaGroup, RuleBox, Subsection, TagGroups } from '@src/data/types';
+import CriteriaGroupList from './CriteriaGroupList';
+
+const grade = (value: number) => ({ ruleType: 'Grade', rulePayload: { op: 'gte', value, scale: 'percent' } });
+const sub = (criterionId: number, title: string, usageKey = `block-${criterionId}`): Subsection => (
+  { criterionId, usageKey, title }
+);
+const box = (key: string, value: number, subsections: Subsection[], hiddenCount = 0): RuleBox => (
+  { key, rule: grade(value), subsections, hiddenCount }
+);
+const group = (id: number, requires: 'all' | 'any', ruleBoxes: RuleBox[]): CriteriaGroup => ({ id, requires, ruleBoxes });
+
+const renderList = (tagGroups: TagGroups) => render(
+  <IntlProvider locale="en"><CriteriaGroupList tagGroups={tagGroups} /></IntlProvider>,
+);
+
+describe('CriteriaGroupList', () => {
+  it('shows an all-of group with its single rule on the group line', () => {
+    renderList({ separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')])])] });
+    const line = screen.getByText('Complete all of the following at 80% or better');
+    expect(line).toHaveClass('text-uppercase');
+    expect(screen.queryByText('at 80% or better')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByRole('listitem')).toHaveTextContent('Quiz 1');
+  });
+
+  it('shows an any-of group with its single rule on the group line', () => {
+    renderList({ separator: 'AND', groups: [group(1, 'any', [box('a', 0.8, [sub(1, 'Quiz 1')])])] });
+    expect(screen.getByText('Complete any of the following at 80% or better')).toBeInTheDocument();
+  });
+
+  it('gives each of several rule boxes its own rule line and subsections', () => {
+    renderList({
+      separator: 'AND',
+      groups: [group(1, 'all', [
+        box('a', 0.75, [sub(1, 'Quiz 1'), sub(2, 'Quiz 2')]),
+        box('b', 0.9, [sub(3, 'Final Project')]),
+      ])],
+    });
+    expect(screen.getByText('Complete all of the following')).toHaveClass('text-uppercase');
+    const rule75 = screen.getByText('at 75% or better');
+    const rule90 = screen.getByText('at 90% or better');
+    expect(rule75).toHaveClass('text-uppercase');
+    const list75 = within(rule75.parentElement as HTMLElement).getAllByRole('listitem');
+    expect(list75.map(li => li.textContent)).toEqual(['Quiz 1', 'Quiz 2']);
+    const list90 = within(rule90.parentElement as HTMLElement).getAllByRole('listitem');
+    expect(list90.map(li => li.textContent)).toEqual(['Final Project']);
+    expect(screen.queryByText('And')).not.toBeInTheDocument();
+    expect(screen.queryByText('Or')).not.toBeInTheDocument();
+  });
+
+  it('shows just the group line for an unrecognized rule that is the only box', () => {
+    renderList({
+      separator: 'AND',
+      groups: [group(1, 'all', [
+        { key: 'a', rule: { ruleType: 'Other', rulePayload: {} }, subsections: [sub(1, 'Quiz 1')], hiddenCount: 0 },
+      ])],
+    });
+    expect(screen.getByText('Complete all of the following')).toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveTextContent('Quiz 1');
+  });
+
+  it('shows only the group line for a group without rule boxes', () => {
+    renderList({ separator: 'AND', groups: [group(1, 'any', [])] });
+    expect(screen.getByText('Complete any of the following')).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  describe('separator', () => {
+    const three = (separator: 'AND' | 'OR'): TagGroups => ({
+      separator,
+      groups: [1, 2, 3].map(id => group(id, 'all', [box(`k${id}`, 0.8, [sub(id, `Quiz ${id}`)])])),
+    });
+
+    it('puts "And" between groups', () => {
+      renderList(three('AND'));
+      expect(screen.getAllByText('And')).toHaveLength(2);
+      expect(screen.queryByText('Or')).not.toBeInTheDocument();
+    });
+
+    it('puts "Or" between groups', () => {
+      renderList(three('OR'));
+      expect(screen.getAllByText('Or')).toHaveLength(2);
+      expect(screen.queryByText('And')).not.toBeInTheDocument();
+    });
+
+    it('shows no separator for a single group', () => {
+      renderList({ separator: 'OR', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')])])] });
+      expect(screen.queryByText('And')).not.toBeInTheDocument();
+      expect(screen.queryByText('Or')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('hidden subsections', () => {
+    it('notes how many more subsections are hidden after the visible ones', () => {
+      renderList({ separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')], 3)])] });
+      const items = screen.getAllByRole('listitem');
+      expect(items).toHaveLength(2);
+      expect(items[0]).toHaveTextContent('Quiz 1');
+      expect(items[1]).toHaveTextContent('3 more subsections that aren\'t visible to you');
+    });
+
+    it('uses the singular for one hidden subsection when none are visible', () => {
+      renderList({ separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [], 1)])] });
+      expect(screen.getAllByRole('listitem')).toHaveLength(1);
+      expect(screen.getByRole('listitem')).toHaveTextContent('1 more subsection that isn\'t visible to you');
+    });
+  });
+
+  it('renders two criteria on the same subsection as two rows without key warnings', () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    renderList({
+      separator: 'AND',
+      groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1', 'same-key'), sub(2, 'Quiz 1', 'same-key')])])],
+    });
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  it('breaks long text and renders no links', () => {
+    renderList({
+      separator: 'OR',
+      groups: [
+        group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')], 2)]),
+        group(2, 'all', [box('b', 0.7, [sub(2, 'Quiz 2')]), box('c', 0.6, [sub(3, 'Quiz 3')])]),
+      ],
+    });
+    [
+      'Quiz 1',
+      '2 more subsections that aren\'t visible to you',
+      'Complete all of the following at 80% or better',
+      'Or',
+      'Complete all of the following',
+      'at 70% or better',
+    ].forEach(text => expect(screen.getByText(text)).toHaveClass('text-break'));
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+});
