@@ -153,14 +153,45 @@ describe('CompetencyCard', () => {
       heading: node(['A'], {
         children: [
           node(['A', 'First'], { tagId: 2 }),
-          node(['A', 'Second'], { tagId: 3, children: [node(['A', 'Second', 'Nested'], { tagId: 4 })] }),
+          node(['A', 'Second'], { tagId: 3, groups: groups() }),
         ],
       }),
     });
     const section = (name: string) => screen.getByRole('heading', { name: `Competency ${name}` }).parentElement;
     expect(section('First')).not.toHaveClass('border-top');
     expect(section('Second')).toHaveClass('border-top');
-    expect(section('Nested')).toHaveClass('border-top');
+  });
+
+  it('draws no line under a row without groups before its first nested row, but one before the next nested rows', () => {
+    renderCard({
+      breadcrumb: [],
+      heading: node(['A'], {
+        children: [node(['A', 'Parent'], {
+          tagId: 2,
+          children: [
+            node(['A', 'Parent', 'Nested 1'], { tagId: 3 }),
+            node(['A', 'Parent', 'Nested 2'], { tagId: 4 }),
+          ],
+        })],
+      }),
+    });
+    const section = (name: string) => screen.getByRole('heading', { name: `Competency ${name}` }).parentElement;
+    expect(section('Nested 1')).not.toHaveClass('border-top');
+    expect(section('Nested 2')).toHaveClass('border-top');
+  });
+
+  it('draws a line before the first nested row when its parent row has groups of its own', () => {
+    renderCard({
+      breadcrumb: [],
+      heading: node(['A'], {
+        children: [node(['A', 'Parent'], {
+          tagId: 2,
+          groups: groups(),
+          children: [node(['A', 'Parent', 'Nested'], { tagId: 3 })],
+        })],
+      }),
+    });
+    expect(screen.getByRole('heading', { name: 'Competency Nested' }).parentElement).toHaveClass('border-top');
   });
 
   it('separates the first row from the heading group line above it', () => {

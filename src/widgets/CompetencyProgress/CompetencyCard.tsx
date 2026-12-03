@@ -38,8 +38,14 @@ const CompetencyRow = ({ node, depth, isDivided }: { node: CardNode; depth: numb
     {node.groups !== null && <CriteriaGroupList tagGroups={node.groups} />}
     {node.children.length > 0 && (
       <div className="pl-4">
-        {node.children.map(child => (
-          <CompetencyRow key={JSON.stringify(child.path)} node={child} depth={depth + 1} isDivided />
+        {node.children.map((child, index) => (
+          <CompetencyRow
+            key={JSON.stringify(child.path)}
+            node={child}
+            depth={depth + 1}
+            // A row with no groups of its own has nothing between its pill and its first nested row.
+            isDivided={index > 0 || node.groups !== null}
+          />
         ))}
       </div>
     )}

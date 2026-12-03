@@ -38,6 +38,24 @@ describe('CriteriaGroupList', () => {
     expect(screen.getAllByRole('img', { hidden: true })).toHaveLength(1);
   });
 
+  it('leaves the last subsection of the last list without a bottom border, and keeps the others', () => {
+    renderList({
+      separator: 'AND',
+      groups: [
+        group(1, 'all', [box('a', 0.75, [sub(1, 'Quiz 1'), sub(2, 'Quiz 2')]), box('b', 0.9, [sub(3, 'Quiz 3')])]),
+        group(2, 'all', [box('c', 0.8, [sub(4, 'Quiz 4'), sub(5, 'Quiz 5')])]),
+      ],
+    });
+    ['Quiz 1', 'Quiz 2', 'Quiz 3', 'Quiz 4'].forEach(title => expect(screen.getByText(title)).toHaveClass('border-bottom'));
+    expect(screen.getByText('Quiz 5')).not.toHaveClass('border-bottom');
+  });
+
+  it('leaves the hidden-subsections note, when it ends the last list, without a bottom border', () => {
+    renderList({ separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')], 2)])] });
+    expect(screen.getByText('Quiz 1')).toHaveClass('border-bottom');
+    expect(screen.getByText('2 more subsections that aren\'t visible to you')).not.toHaveClass('border-bottom');
+  });
+
   it('keeps list semantics on each subsection list for Safari with VoiceOver', () => {
     renderList({
       separator: 'AND',
