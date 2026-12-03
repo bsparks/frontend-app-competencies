@@ -1,4 +1,6 @@
-import type { CourseCriteriaResponse, CourseOutline, RawCompetency, RawGroup } from '@src/data/types';
+import type {
+  CourseCriteriaResponse, CourseOutline, RawCompetency, RawGroup, RawLineageEntry,
+} from '@src/data/types';
 
 /** Builds a criteria response; any list left out is empty. */
 export const makeResponse = (parts: Partial<CourseCriteriaResponse>): CourseCriteriaResponse => ({
@@ -20,10 +22,37 @@ export const makeOutline = (titlesByUsageKey: Record<string, string>): CourseOut
 /** Builds the payload of a percent Grade rule. */
 export const gradeRule = (op: string, value: number): Record<string, unknown> => ({ op, value, scale: 'percent' });
 
-/** Builds a competency in the given taxonomy; its name is the last entry of its lineage. */
-export const makeCompetency = (id: number, taxonomyId: number, lineage: string[]): RawCompetency => ({
-  id, name: lineage[lineage.length - 1] ?? '', external_id: null, lineage, taxonomy_id: taxonomyId,
-});
+/**
+ * The id a lineage built from names gives to the ancestor at the end of `names`. It depends only on
+ * the names, so competencies that share an ancestor share its id.
+ */
+export const ancestorId = (...names: string[]): number => (
+  1000 + [...names.join('/')].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) % 100000, 7)
+);
+
+/**
+ * Builds a competency in the given taxonomy; its name is the last entry of its lineage.
+ *
+ * A lineage entry is either a tag name or a full `{ id, name }` entry. A name in the last position
+ * takes the competency's id; a name above it takes `ancestorId` of its path. Pass entries to state
+ * an ancestor's id.
+ */
+export const makeCompetency = (
+  id: number,
+  taxonomyId: number,
+  lineage: (string | RawLineageEntry)[],
+): RawCompetency => {
+  const entries = lineage.map((entry, index) => {
+    if (typeof entry !== 'string') {
+      return entry;
+    }
+    return {
+      id: index === lineage.length - 1 ? id : ancestorId(...lineage.slice(0, index + 1).map(e => (typeof e === 'string' ? e : e.name))),
+      name: entry,
+    };
+  });
+  return { id, name: entries[entries.length - 1]?.name ?? '', external_id: null, lineage: entries, taxonomy_id: taxonomyId };
+};
 
 /** Builds a root group, a course-level group, and one bottom-tier group for each given competency id. */
 export const makeGroupChain = (competencyIds: number[]): RawGroup[] => competencyIds.flatMap(tagId => ([

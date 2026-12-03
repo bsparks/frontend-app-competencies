@@ -84,7 +84,7 @@ const CompetencyCard = ({ card }: { card: CompetencyCardData }) => {
           </div>
         )}
         <h3 className="small font-weight-bold d-flex align-items-center mb-0">
-          {heading.tagId !== null && <CompetencyMarker />}
+          {heading.hasCriteria && <CompetencyMarker />}
           <TruncatedName name={heading.name} tooltipId={tooltipId} />
         </h3>
       </div>

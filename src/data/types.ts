@@ -4,11 +4,21 @@ export interface RawTaxonomy {
   id: number; name: string;
 }
 
+/** One tag on a competency's lineage: the tag's id and its name. */
+export interface RawLineageEntry {
+  id: number;
+  name: string;
+}
+
+/**
+ * A tag with criteria in the course. `lineage` lists the tag and its ancestors, the top of the
+ * taxonomy first and the tag itself last, so the last entry's `id` equals the competency's `id`.
+ */
 export interface RawCompetency {
   id: number;
   name: string;
   external_id: string | null;
-  lineage: string[];
+  lineage: RawLineageEntry[];
   taxonomy_id: number;
 }
 
@@ -58,10 +68,17 @@ export interface CriteriaGroup {
 export interface TagGroups {
   separator: 'AND' | 'OR'; groups: CriteriaGroup[];
 }
+/**
+ * A tag in a card. `path` holds the tag names from the top of the taxonomy down to the tag and
+ * `name` is the last of them. `tagId` is the tag's id, whether or not the tag has criteria.
+ * `hasCriteria` is true when the tag itself is one of the response's competencies. `groups` is
+ * `null` when the tag has no criteria or no course-level group.
+ */
 export interface CardNode {
   path: string[];
   name: string;
-  tagId: number | null;
+  tagId: number;
+  hasCriteria: boolean;
   groups: TagGroups | null;
   children: CardNode[];
 }

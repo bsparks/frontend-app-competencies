@@ -25,7 +25,7 @@ const GROUP_LINE_80 = 'Complete all of the following at 80% or better';
 const GROUP_LINE_90 = 'Complete all of the following at 90% or better';
 
 const node = (path: string[], overrides: Partial<CardNode> = {}): CardNode => ({
-  path, name: path[path.length - 1], tagId: null, groups: null, children: [], ...overrides,
+  path, name: path[path.length - 1], tagId: 100, hasCriteria: false, groups: null, children: [], ...overrides,
 });
 
 const renderCard = (card: CompetencyCardData) => render(
@@ -53,7 +53,7 @@ describe('CompetencyCard', () => {
   it('shows a top-level tag with criteria as a level 3 heading with its icon label and group line', () => {
     renderCard({
       breadcrumb: [],
-      heading: node(['Communication'], { tagId: 1, groups: groups() }),
+      heading: node(['Communication'], { tagId: 1, hasCriteria: true, groups: groups() }),
     });
     const heading = screen.getByRole('heading', { level: 3 });
     expect(heading).toHaveTextContent('Competency');
@@ -66,13 +66,15 @@ describe('CompetencyCard', () => {
     expect(screen.getAllByText('Competency')).toHaveLength(1);
   });
 
-  it('shows a heading without criteria with no icon label and one row per child', () => {
+  it('shows a heading with a tag id but no criteria with no icon label and one row per child', () => {
     renderCard({
       breadcrumb: ['Skills'],
       heading: node(['Skills', 'Communication'], {
+        tagId: 7,
+        hasCriteria: false,
         children: [
-          node(['Skills', 'Communication', 'Writing'], { tagId: 2, groups: groups(0.8) }),
-          node(['Skills', 'Communication', 'Speaking'], { tagId: 3, groups: groups(0.9) }),
+          node(['Skills', 'Communication', 'Writing'], { tagId: 2, hasCriteria: true, groups: groups(0.8) }),
+          node(['Skills', 'Communication', 'Speaking'], { tagId: 3, hasCriteria: true, groups: groups(0.9) }),
         ],
       }),
     });
@@ -91,7 +93,7 @@ describe('CompetencyCard', () => {
   it('shows the breadcrumb entries in order before the heading, with no tag name as a link', () => {
     renderCard({
       breadcrumb: ['Level 1', 'Level 2', 'Level 3', 'Level 4'],
-      heading: node(['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Leaf'], { tagId: 1, groups: groups() }),
+      heading: node(['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Leaf'], { tagId: 1, hasCriteria: true, groups: groups() }),
     });
     const entries = ['Level 1', 'Level 2', 'Level 3', 'Level 4'].map(text => screen.getByText(text));
     const heading = screen.getByRole('heading', { level: 3 });
@@ -105,7 +107,7 @@ describe('CompetencyCard', () => {
   it('shows the breadcrumb on one line with separators hidden from assistive technology', () => {
     renderCard({
       breadcrumb: ['Level 1', 'Level 2', 'Level 3'],
-      heading: node(['Level 1', 'Level 2', 'Level 3', 'Leaf'], { tagId: 1, groups: groups() }),
+      heading: node(['Level 1', 'Level 2', 'Level 3', 'Leaf'], { tagId: 1, hasCriteria: true, groups: groups() }),
     });
     const entries = ['Level 1', 'Level 2', 'Level 3'].map(text => screen.getByText(text));
     const line = entries[0].parentElement as HTMLElement;
@@ -119,7 +121,7 @@ describe('CompetencyCard', () => {
   it('puts the breadcrumb and the heading together in a header band above the group line', () => {
     renderCard({
       breadcrumb: ['Skills'],
-      heading: node(['Skills', 'Communication'], { tagId: 1, groups: groups() }),
+      heading: node(['Skills', 'Communication'], { tagId: 1, hasCriteria: true, groups: groups() }),
     });
     const heading = screen.getByRole('heading', { level: 3 });
     const band = heading.parentElement as HTMLElement;
@@ -129,7 +131,7 @@ describe('CompetencyCard', () => {
   });
 
   it('shows no breadcrumb line when the heading has no ancestors', () => {
-    renderCard({ breadcrumb: [], heading: node(['Communication'], { tagId: 1 }) });
+    renderCard({ breadcrumb: [], heading: node(['Communication'], { tagId: 1, hasCriteria: true }) });
     const band = screen.getByRole('heading', { level: 3 }).parentElement as HTMLElement;
     expect(band.children).toHaveLength(1);
   });
@@ -137,7 +139,7 @@ describe('CompetencyCard', () => {
   it('draws each row name as a pill that holds the icon and the name, with the label hidden visually', () => {
     renderCard({
       breadcrumb: [],
-      heading: node(['A'], { children: [node(['A', 'Row'], { tagId: 2 })] }),
+      heading: node(['A'], { children: [node(['A', 'Row'], { tagId: 2, hasCriteria: true })] }),
     });
     const heading = screen.getByRole('heading', { level: 4 });
     const pill = screen.getByText('Row').parentElement as HTMLElement;
@@ -152,8 +154,8 @@ describe('CompetencyCard', () => {
       breadcrumb: [],
       heading: node(['A'], {
         children: [
-          node(['A', 'First'], { tagId: 2 }),
-          node(['A', 'Second'], { tagId: 3, groups: groups() }),
+          node(['A', 'First'], { tagId: 2, hasCriteria: true }),
+          node(['A', 'Second'], { tagId: 3, hasCriteria: true, groups: groups() }),
         ],
       }),
     });
@@ -167,10 +169,10 @@ describe('CompetencyCard', () => {
       breadcrumb: [],
       heading: node(['A'], {
         children: [node(['A', 'Parent'], {
-          tagId: 2,
+          tagId: 2, hasCriteria: true,
           children: [
-            node(['A', 'Parent', 'Nested 1'], { tagId: 3 }),
-            node(['A', 'Parent', 'Nested 2'], { tagId: 4 }),
+            node(['A', 'Parent', 'Nested 1'], { tagId: 3, hasCriteria: true }),
+            node(['A', 'Parent', 'Nested 2'], { tagId: 4, hasCriteria: true }),
           ],
         })],
       }),
@@ -185,9 +187,9 @@ describe('CompetencyCard', () => {
       breadcrumb: [],
       heading: node(['A'], {
         children: [node(['A', 'Parent'], {
-          tagId: 2,
+          tagId: 2, hasCriteria: true,
           groups: groups(),
-          children: [node(['A', 'Parent', 'Nested'], { tagId: 3 })],
+          children: [node(['A', 'Parent', 'Nested'], { tagId: 3, hasCriteria: true })],
         })],
       }),
     });
@@ -197,7 +199,7 @@ describe('CompetencyCard', () => {
   it('separates the first row from the heading group line above it', () => {
     renderCard({
       breadcrumb: [],
-      heading: node(['A'], { tagId: 1, groups: groups(), children: [node(['A', 'First'], { tagId: 2 })] }),
+      heading: node(['A'], { tagId: 1, hasCriteria: true, groups: groups(), children: [node(['A', 'First'], { tagId: 2 })] }),
     });
     expect(screen.getByRole('heading', { name: 'Competency First' }).parentElement).toHaveClass('border-top');
   });
@@ -205,12 +207,12 @@ describe('CompetencyCard', () => {
   it('places the heading group line before a row without criteria, which holds a nested row', () => {
     const problem = node(['Critical Thinking', 'Problem Definition'], {
       children: [node(['Critical Thinking', 'Problem Definition', 'Root Cause Analysis'], {
-        tagId: 3, groups: groups(0.9, 'Quiz 2'),
+        tagId: 3, hasCriteria: true, groups: groups(0.9, 'Quiz 2'),
       })],
     });
     renderCard({
       breadcrumb: [],
-      heading: node(['Critical Thinking'], { tagId: 1, groups: groups(), children: [problem] }),
+      heading: node(['Critical Thinking'], { tagId: 1, hasCriteria: true, groups: groups(), children: [problem] }),
     });
     const headingLine = screen.getByText(GROUP_LINE_80);
     const problemHeading = screen.getByRole('heading', { level: 4, name: 'Competency Problem Definition' });
@@ -245,8 +247,8 @@ describe('CompetencyCard', () => {
       breadcrumb: [],
       heading: node(['Critical Thinking'], {
         children: [
-          node(['Critical Thinking', 'Analysis'], { tagId: 2, groups: groups(0.8, 'Quiz 1') }),
-          node(['Critical Thinking', 'Inference'], { tagId: 3, groups: hidden }),
+          node(['Critical Thinking', 'Analysis'], { tagId: 2, hasCriteria: true, groups: groups(0.8, 'Quiz 1') }),
+          node(['Critical Thinking', 'Inference'], { tagId: 3, hasCriteria: true, groups: hidden }),
         ],
       }),
     });
@@ -274,13 +276,13 @@ describe('CompetencyCard', () => {
   it('wraps row names rather than truncating them', () => {
     renderCard({
       breadcrumb: [],
-      heading: node(['A'], { children: [node(['A', 'Row'], { tagId: 2 })] }),
+      heading: node(['A'], { children: [node(['A', 'Row'], { tagId: 2, hasCriteria: true })] }),
     });
     expect(screen.getByText('Row')).toHaveClass('text-break');
   });
 
   it('truncates the heading name in a flex row that lets it shrink', () => {
-    renderCard({ breadcrumb: [], heading: node(['Communication'], { tagId: 1 }) });
+    renderCard({ breadcrumb: [], heading: node(['Communication'], { tagId: 1, hasCriteria: true }) });
     const heading = screen.getByRole('heading', { level: 3 });
     expect(heading).toHaveClass('d-flex');
     const name = screen.getByText('Communication');
@@ -291,7 +293,7 @@ describe('CompetencyCard', () => {
   it('gives each card a unique, valid HTML tooltip id even for awkward or repeated names', async () => {
     jest.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300);
     jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
-    const heading = node(['Tags & "quotes" <b>', 'a b/c: 1.2'], { tagId: 1 });
+    const heading = node(['Tags & "quotes" <b>', 'a b/c: 1.2'], { tagId: 1, hasCriteria: true });
     renderCard({ breadcrumb: [], heading });
     renderCard({ breadcrumb: [], heading });
     const names = screen.getAllByText('a b/c: 1.2');
@@ -316,9 +318,9 @@ describe('CompetencyCard', () => {
     renderCard({
       breadcrumb: ['Skills'],
       heading: node(['Skills', 'Communication'], {
-        tagId: 1,
+        tagId: 1, hasCriteria: true,
         groups: groups(),
-        children: [node(['Skills', 'Communication', 'Writing'], { tagId: 2, groups: groups(0.9) })],
+        children: [node(['Skills', 'Communication', 'Writing'], { tagId: 2, hasCriteria: true, groups: groups(0.9) })],
       }),
     });
     expect(screen.queryByRole('link')).not.toBeInTheDocument();

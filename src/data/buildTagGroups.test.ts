@@ -4,7 +4,7 @@ import { buildTagGroups } from '@src/data/buildTagGroups';
 import { gradeRule, makeOutline, makeResponse } from '@src/tests/competencyFixtures';
 import type { RawCriterion, RawGroup } from '@src/data/types';
 
-const competency = { id: 1, name: 'Root Cause Analysis', external_id: null, lineage: ['Root Cause Analysis'], taxonomy_id: 1 };
+const competency = { id: 1, name: 'Root Cause Analysis', external_id: null, lineage: [{ id: 1, name: 'Root Cause Analysis' }], taxonomy_id: 1 };
 
 const group = (id: number, parentId: number | null, extra: Partial<RawGroup> = {}): RawGroup => ({
   id, tag_id: 1, parent_id: parentId, name: `Group ${id}`, logic_operator: null, ordering: 0, ...extra,
