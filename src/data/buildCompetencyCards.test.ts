@@ -160,7 +160,7 @@ describe('buildCompetencyCards', () => {
   it('keeps a tag with criteria as the heading when its child also has criteria', () => {
     const { cards } = only([
       makeCompetency(1, 1, ['Critical Thinking']),
-      makeCompetency(2, 1, ['Critical Thinking', 'Analysis']),
+      makeCompetency(2, 1, [{ id: 1, name: 'Critical Thinking' }, { id: 2, name: 'Analysis' }]),
     ]);
     expect(cards).toHaveLength(1);
     expect(shape(cards[0].heading)).toEqual({
@@ -175,7 +175,9 @@ describe('buildCompetencyCards', () => {
   it('nests a deep tag under a top-level heading with criteria (Ref 1)', () => {
     const { cards } = only([
       makeCompetency(1, 1, ['Problem Solving']),
-      makeCompetency(2, 1, ['Problem Solving', 'Problem Definition', 'Root Cause Analysis']),
+      makeCompetency(2, 1, [
+        { id: 1, name: 'Problem Solving' }, { id: 9, name: 'Problem Definition' }, { id: 2, name: 'Root Cause Analysis' },
+      ]),
     ]);
     expect(cards).toHaveLength(1);
     expect(shape(cards[0].heading)).toEqual({
@@ -185,7 +187,7 @@ describe('buildCompetencyCards', () => {
       hasGroups: true,
       children: [{
         name: 'Problem Definition',
-        tagId: ancestorId('Problem Solving', 'Problem Definition'),
+        tagId: 9,
         hasCriteria: false,
         hasGroups: false,
         children: [{ name: 'Root Cause Analysis', tagId: 2, hasCriteria: true, hasGroups: true }],
@@ -196,7 +198,11 @@ describe('buildCompetencyCards', () => {
   it('makes a tag with criteria that has a criteria child head its own card', () => {
     const { cards } = only([
       makeCompetency(1, 1, ['Problem Solving', 'Problem Definition']),
-      makeCompetency(2, 1, ['Problem Solving', 'Problem Definition', 'Root Cause Analysis']),
+      makeCompetency(2, 1, [
+        { id: ancestorId('Problem Solving'), name: 'Problem Solving' },
+        { id: 1, name: 'Problem Definition' },
+        { id: 2, name: 'Root Cause Analysis' },
+      ]),
     ]);
     expect(cards).toHaveLength(1);
     expect(cards[0].breadcrumb).toEqual(['Problem Solving']);
@@ -207,6 +213,18 @@ describe('buildCompetencyCards', () => {
       hasGroups: true,
       children: [{ name: 'Root Cause Analysis', tagId: 2, hasCriteria: true, hasGroups: true }],
     });
+  });
+
+  it('gives an ancestor with criteria its own id, flag, and groups when its descendant comes first', () => {
+    const { cards } = only([
+      makeCompetency(2, 1, [{ id: 1, name: 'Critical Thinking' }, { id: 2, name: 'Analysis' }]),
+      makeCompetency(1, 1, ['Critical Thinking']),
+    ]);
+    expect(cards).toHaveLength(1);
+    expect(cards[0].heading.tagId).toBe(1);
+    expect(cards[0].heading.hasCriteria).toBe(true);
+    expect(cards[0].heading.groups?.groups[0].id).toBe(13);
+    expect(cards[0].heading.children.map(c => c.tagId)).toEqual([2]);
   });
 
   it('gives a tag without groups groups: null while keeping its tag id', () => {

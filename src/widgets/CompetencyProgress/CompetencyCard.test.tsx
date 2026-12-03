@@ -199,7 +199,7 @@ describe('CompetencyCard', () => {
   it('separates the first row from the heading group line above it', () => {
     renderCard({
       breadcrumb: [],
-      heading: node(['A'], { tagId: 1, hasCriteria: true, groups: groups(), children: [node(['A', 'First'], { tagId: 2 })] }),
+      heading: node(['A'], { tagId: 1, hasCriteria: true, groups: groups(), children: [node(['A', 'First'], { tagId: 2, hasCriteria: true })] }),
     });
     expect(screen.getByRole('heading', { name: 'Competency First' }).parentElement).toHaveClass('border-top');
   });
