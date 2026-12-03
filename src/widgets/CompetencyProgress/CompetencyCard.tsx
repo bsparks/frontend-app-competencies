@@ -1,6 +1,6 @@
 import { useIntl } from '@openedx/frontend-base';
 import { Card, Icon } from '@openedx/paragon';
-import { createElement, useId } from 'react';
+import { createElement, Fragment, useId } from 'react';
 import type { CardNode, CompetencyCardData } from '@src/data/types';
 import CompetencyIcon from './CompetencyIcon';
 import CriteriaGroupList from './CriteriaGroupList';
@@ -22,29 +22,35 @@ const CompetencyMarker = () => {
 
 /**
  * One competency row, and the rows beneath it indented under it. `depth` is 0 for the card
- * heading's children; the row's name is a heading of level 4 + `depth`, capped at 6.
+ * heading's children; the row's name is a heading of level 4 + `depth`, capped at 6, drawn as
+ * a pill that holds the icon and the name. `isDivided` draws a line above the row.
  */
-const CompetencyRow = ({ node, depth }: { node: CardNode; depth: number }) => (
-  <div className="mt-3">
+const CompetencyRow = ({ node, depth, isDivided }: { node: CardNode; depth: number; isDivided: boolean }) => (
+  <div className={`${depth === 0 ? 'px-3 ' : ''}py-2${isDivided ? ' border-top' : ''}`}>
     {createElement(
       `h${Math.min(FIRST_ROW_HEADING_LEVEL + depth, MAX_HEADING_LEVEL)}`,
-      { className: 'h6 d-flex align-items-start mb-1' },
-      <CompetencyMarker />,
-      <span className="text-break">{node.name}</span>,
+      { className: 'small font-weight-bold d-flex mb-1' },
+      <span className="d-flex align-items-start mw-100 rounded-pill border bg-light-200 px-2 py-1">
+        <CompetencyMarker />
+        <span className="text-break">{node.name}</span>
+      </span>,
     )}
     {node.groups !== null && <CriteriaGroupList tagGroups={node.groups} />}
     {node.children.length > 0 && (
       <div className="pl-4">
-        {node.children.map(child => <CompetencyRow key={JSON.stringify(child.path)} node={child} depth={depth + 1} />)}
+        {node.children.map(child => (
+          <CompetencyRow key={JSON.stringify(child.path)} node={child} depth={depth + 1} isDivided />
+        ))}
       </div>
     )}
   </div>
 );
 
 /**
- * A card headed by one competency: the breadcrumb of the heading's ancestor names (plain text),
- * the heading's name as a level 3 heading that is cut short with an ellipsis when too wide, the
- * heading competency's own requirement groups, and a nested row for each competency beneath it.
+ * A card headed by one competency: a header band holding the breadcrumb of the heading's ancestor
+ * names (plain text, on one line) and the heading's name as a level 3 heading that is cut short with
+ * an ellipsis when too wide, then the heading competency's own requirement groups, and a nested row
+ * for each competency beneath it.
  *
  * The heading carries the competency icon only when the competency itself has requirements in
  * the course; every row carries it. No name in the card is a link.
@@ -57,19 +63,38 @@ const CompetencyCard = ({ card }: { card: CompetencyCardData }) => {
   const tooltipId = `competency-name-${heading.path.join('-').replace(/[^A-Za-z0-9_-]/g, '_')}-${uniqueSuffix}`;
 
   return (
-    <Card className="mb-4">
-      <Card.Section>
-        {breadcrumb.map((entry, index) => (
-          // eslint-disable-next-line react/no-array-index-key
-          <div key={`${index}-${entry}`} className="text-break text-muted small">{entry}</div>
-        ))}
-        <h3 className="h4 d-flex align-items-center mb-2">
+    <Card className="mb-3">
+      <div className="bg-primary-100 border-bottom rounded-top px-3 py-2">
+        {breadcrumb.length > 0 && (
+          <div className="text-break text-muted micro">
+            {breadcrumb.map((entry, index) => (
+              // eslint-disable-next-line react/no-array-index-key
+              <Fragment key={`${index}-${entry}`}>
+                {/* The spaces stay outside the hidden separator so a screen reader still pauses between entries. */}
+                {index > 0 && <>{' '}<span aria-hidden="true">/</span>{' '}</>}
+                <span className="text-break">{entry}</span>
+              </Fragment>
+            ))}
+          </div>
+        )}
+        <h3 className="small font-weight-bold d-flex align-items-center mb-0">
           {heading.tagId !== null && <CompetencyMarker />}
           <TruncatedName name={heading.name} tooltipId={tooltipId} />
         </h3>
-        {heading.groups !== null && <CriteriaGroupList tagGroups={heading.groups} />}
-        {heading.children.map(child => <CompetencyRow key={JSON.stringify(child.path)} node={child} depth={0} />)}
-      </Card.Section>
+      </div>
+      {heading.groups !== null && (
+        <div className="px-3 py-2">
+          <CriteriaGroupList tagGroups={heading.groups} />
+        </div>
+      )}
+      {heading.children.map((child, index) => (
+        <CompetencyRow
+          key={JSON.stringify(child.path)}
+          node={child}
+          depth={0}
+          isDivided={index > 0 || heading.groups !== null}
+        />
+      ))}
     </Card>
   );
 };

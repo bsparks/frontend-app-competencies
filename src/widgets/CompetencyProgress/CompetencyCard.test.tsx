@@ -102,6 +102,75 @@ describe('CompetencyCard', () => {
     expect(follows(entries[3], heading)).toBe(true);
   });
 
+  it('shows the breadcrumb on one line with separators hidden from assistive technology', () => {
+    renderCard({
+      breadcrumb: ['Level 1', 'Level 2', 'Level 3'],
+      heading: node(['Level 1', 'Level 2', 'Level 3', 'Leaf'], { tagId: 1, groups: groups() }),
+    });
+    const entries = ['Level 1', 'Level 2', 'Level 3'].map(text => screen.getByText(text));
+    const line = entries[0].parentElement as HTMLElement;
+    entries.forEach(entry => expect(entry.parentElement).toBe(line));
+    const separators = Array.from(line.querySelectorAll('[aria-hidden="true"]'));
+    expect(separators.map(separator => separator.textContent)).toEqual(['/', '/']);
+    // The spaces around each separator stay outside the hidden elements, so a screen reader still pauses between entries.
+    expect(line.textContent).toBe('Level 1 / Level 2 / Level 3');
+  });
+
+  it('puts the breadcrumb and the heading together in a header band above the group line', () => {
+    renderCard({
+      breadcrumb: ['Skills'],
+      heading: node(['Skills', 'Communication'], { tagId: 1, groups: groups() }),
+    });
+    const heading = screen.getByRole('heading', { level: 3 });
+    const band = heading.parentElement as HTMLElement;
+    expect(band).toHaveClass('border-bottom');
+    expect(band).toContainElement(screen.getByText('Skills'));
+    expect(band).not.toContainElement(screen.getByText(GROUP_LINE_80));
+  });
+
+  it('shows no breadcrumb line when the heading has no ancestors', () => {
+    renderCard({ breadcrumb: [], heading: node(['Communication'], { tagId: 1 }) });
+    const band = screen.getByRole('heading', { level: 3 }).parentElement as HTMLElement;
+    expect(band.children).toHaveLength(1);
+  });
+
+  it('draws each row name as a pill that holds the icon and the name, with the label hidden visually', () => {
+    renderCard({
+      breadcrumb: [],
+      heading: node(['A'], { children: [node(['A', 'Row'], { tagId: 2 })] }),
+    });
+    const heading = screen.getByRole('heading', { level: 4 });
+    const pill = screen.getByText('Row').parentElement as HTMLElement;
+    expect(pill).toHaveClass('rounded-pill');
+    expect(heading).toContainElement(pill);
+    expect(within(pill).getByText('Competency')).toHaveClass('sr-only');
+    expect(pill.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('separates each row from the one above with a line, but not the first row from the header band', () => {
+    renderCard({
+      breadcrumb: [],
+      heading: node(['A'], {
+        children: [
+          node(['A', 'First'], { tagId: 2 }),
+          node(['A', 'Second'], { tagId: 3, children: [node(['A', 'Second', 'Nested'], { tagId: 4 })] }),
+        ],
+      }),
+    });
+    const section = (name: string) => screen.getByRole('heading', { name: `Competency ${name}` }).parentElement;
+    expect(section('First')).not.toHaveClass('border-top');
+    expect(section('Second')).toHaveClass('border-top');
+    expect(section('Nested')).toHaveClass('border-top');
+  });
+
+  it('separates the first row from the heading group line above it', () => {
+    renderCard({
+      breadcrumb: [],
+      heading: node(['A'], { tagId: 1, groups: groups(), children: [node(['A', 'First'], { tagId: 2 })] }),
+    });
+    expect(screen.getByRole('heading', { name: 'Competency First' }).parentElement).toHaveClass('border-top');
+  });
+
   it('places the heading group line before a row without criteria, which holds a nested row', () => {
     const problem = node(['Critical Thinking', 'Problem Definition'], {
       children: [node(['Critical Thinking', 'Problem Definition', 'Root Cause Analysis'], {

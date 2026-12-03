@@ -26,6 +26,18 @@ describe('CriteriaGroupList', () => {
     expect(screen.getByRole('listitem')).toHaveTextContent('Quiz 1');
   });
 
+  it('puts a decorative icon before the group line but not before a rule line', () => {
+    renderList({
+      separator: 'AND',
+      groups: [group(1, 'all', [box('a', 0.75, [sub(1, 'Quiz 1')]), box('b', 0.9, [sub(2, 'Final Project')])])],
+    });
+    const groupLine = screen.getByText('Complete all of the following');
+    expect(groupLine.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText('at 75% or better').querySelector('svg')).toBeNull();
+    expect(screen.getByText('at 90% or better').querySelector('svg')).toBeNull();
+    expect(screen.getAllByRole('img', { hidden: true })).toHaveLength(1);
+  });
+
   it('keeps list semantics on each subsection list for Safari with VoiceOver', () => {
     renderList({
       separator: 'AND',

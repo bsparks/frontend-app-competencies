@@ -1,9 +1,13 @@
 import { useIntl } from '@openedx/frontend-base';
+import { Icon } from '@openedx/paragon';
+import { ListAlt } from '@openedx/paragon/icons';
 import type { CriteriaGroup, RuleBox, TagGroups } from '@src/data/types';
 import messages from './messages';
 import { formatRuleText } from './ruleText';
 
-const LINE_CLASSES = 'text-uppercase text-break font-weight-bold small mb-1';
+const LINE_CLASSES = 'text-uppercase text-break text-info-500 micro mt-1 mb-0';
+
+const ITEM_CLASSES = 'text-break small py-1 border-bottom border-light-400';
 
 const SubsectionList = ({ ruleBox }: { ruleBox: RuleBox }) => {
   const intl = useIntl();
@@ -12,12 +16,12 @@ const SubsectionList = ({ ruleBox }: { ruleBox: RuleBox }) => {
   }
   return (
     // Paragon's `list-unstyled` sets `list-style: none`, so Safari with VoiceOver drops the list role without this.
-    <ul role="list" className="list-unstyled pl-3 mb-2">
+    <ul role="list" className="list-unstyled pl-4 mb-1">
       {ruleBox.subsections.map(subsection => (
-        <li key={subsection.criterionId} className="text-break">{subsection.title}</li>
+        <li key={subsection.criterionId} className={ITEM_CLASSES}>{subsection.title}</li>
       ))}
       {ruleBox.hiddenCount > 0 && (
-        <li className="text-break text-muted">
+        <li className={`${ITEM_CLASSES} text-muted`}>
           {intl.formatMessage(messages.hiddenSubsections, { count: ruleBox.hiddenCount })}
         </li>
       )}
@@ -41,13 +45,16 @@ const GroupBlock = ({ group }: { group: CriteriaGroup }) => {
 
   return (
     <div>
-      <p className={LINE_CLASSES}>{groupLine}</p>
+      <p className={LINE_CLASSES}>
+        <Icon src={ListAlt} size="xs" className="d-inline-block align-middle mr-2" />
+        {groupLine}
+      </p>
       {ruleBoxes.length === 1 && <SubsectionList ruleBox={ruleBoxes[0]} />}
       {ruleBoxes.length > 1 && ruleBoxes.map(ruleBox => {
         const ruleText = formatRuleText(ruleBox.rule, intl) ?? intl.formatMessage(messages.ruleOther);
         return (
           <div key={ruleBox.key}>
-            <p className={`${LINE_CLASSES} pl-3`}>{ruleText}</p>
+            <p className={`${LINE_CLASSES} pl-4`}>{ruleText}</p>
             <SubsectionList ruleBox={ruleBox} />
           </div>
         );
@@ -70,7 +77,7 @@ const CriteriaGroupList = ({ tagGroups }: { tagGroups: TagGroups }) => {
     <div>
       {tagGroups.groups.map((group, index) => (
         <div key={group.id}>
-          {index > 0 && <p className="text-uppercase text-break text-muted small mb-1">{separatorText}</p>}
+          {index > 0 && <p className="text-uppercase text-break text-muted micro mt-1 mb-0">{separatorText}</p>}
           <GroupBlock group={group} />
         </div>
       ))}
