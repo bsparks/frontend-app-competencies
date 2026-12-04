@@ -7,3 +7,11 @@ export const progressTabCertificateStatusSidePanelSlotId = 'org.openedx.frontend
 
 export const progressPanelWidgetId = 'org.openedx.frontend.widget.competencies.progressPanel.v1';
 export const progressSummaryWidgetId = 'org.openedx.frontend.widget.competencies.progressSummary.v1';
+
+export const progressTabCourseGradeSlotId = 'org.openedx.frontend.slot.learning.progressTabCourseGrade.v1';
+
+// Operator setting that decides whether the competency panel replaces Learning's
+// stock progress cards or sits above them.
+export const progressPanelPlacementConfigKey = 'PROGRESS_PANEL_PLACEMENT';
+export const placementReplacement = 'replacement';
+export const placementAbove = 'above';

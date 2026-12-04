@@ -25,7 +25,8 @@ const siteConfig: SiteConfig = {
     headerApp,
     footerApp,
     learningApp,
-    competenciesApp,
+    // PROGRESS_PANEL_PLACEMENT is 'replacement' (the default) or 'above'.
+    { ...competenciesApp, config: { PROGRESS_PANEL_PLACEMENT: 'replacement' } },
   ],
   // The other apps Learning links to, where Tutor's development mode serves them.
   externalRoutes: [
