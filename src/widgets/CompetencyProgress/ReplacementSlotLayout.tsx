@@ -15,10 +15,10 @@ const ReplacementWidgets = () => {
 /**
  * Layout for a Learning Progress tab slot whose stock card the competency panel replaces.
  *
- * Renders every widget of the slot except the slot's own children, Learning's stock card,
- * until the course is known to have no competency criteria. The card stays hidden while the
- * criteria load, and it shows when the criteria request fails, so a learner is never left
- * without progress. Other apps' widgets render in every state.
+ * Renders every widget of the slot except the slot's own children, which are Learning's stock
+ * card. The card shows only once the course is known to have no competency criteria or the
+ * criteria request has failed, so it stays hidden while the criteria load. Other apps' widgets
+ * render in every state.
  *
  * Reads `courseId` from the slot's props. If the layout throws, it falls back to the slot's
  * default layout, which shows the stock card.

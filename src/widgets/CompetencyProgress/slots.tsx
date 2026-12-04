@@ -30,7 +30,7 @@ const ContainedCompetencyProgressSummary = (props: CompetencyProgressSummaryProp
   </ErrorBoundary>
 );
 
-// PREPEND puts each widget ahead of the slot's default content, which stays.
+// PREPEND puts each widget ahead of the slot's default content.
 const slots: SlotOperation[] = [
   {
     slotId: progressTabCourseCompletionSlotId,
@@ -44,8 +44,8 @@ const slots: SlotOperation[] = [
     op: WidgetOperationTypes.PREPEND,
     component: ContainedCompetencyProgressSummary,
   },
-  // In the default Replacement placement, the two main column slots leave out their stock card
-  // unless the course has no competency criteria.  The operators' "above" setting keeps it.
+  // Unless the operator sets the placement to "above", the two main column slots leave out
+  // their stock card, except in a course without competency criteria.
   ...[progressTabCourseCompletionSlotId, progressTabCourseGradeSlotId].map((slotId): SlotOperation => ({
     slotId,
     op: LayoutOperationTypes.REPLACE,

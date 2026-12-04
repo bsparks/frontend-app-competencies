@@ -208,33 +208,37 @@ alone; in edx-platform they arrive as ``MFE_CONFIG`` and
 The app reads one setting.
 
 ``PROGRESS_PANEL_PLACEMENT``
-  Where the competency panel goes on the Progress tab.  The value is trimmed
-  and compared without regard to case, and anything other than ``above``
-  behaves as ``replacement``.  The default is ``replacement``.
+  Where the competency panel goes on the Progress tab: ``replacement``, the
+  default, or ``above``.  The value is trimmed and compared without regard to
+  case, and anything other than ``above`` behaves as ``replacement``.
 
   ``replacement``
-    In a course that has competency criteria, the panel takes the place of
-    Learning's Course completion card and Grades card.  The Grades card shows
-    the current grade against the passing grade, the letter-grade ranges,
-    credit eligibility, and the upgrade prompt for audit learners; learners
-    in these courses no longer see any of it.  The app hides both cards while
-    the criteria load, so they never appear and then disappear.  The panel
-    replaces them because it presents the learner's progress in competency
-    terms instead.  In a course without criteria, or when the criteria
-    request fails, both cards show as usual.  If the course has criteria but
-    the panel cannot be shown, for example because the course outline fails
-    to load, the cards' place stays empty.
+    In a course that has competency criteria, the panel takes the place of two
+    of Learning's cards, because neither accurately describes a learner's
+    progress in such a course.  Learners in these courses no longer see:
+
+    - the Course completion card, which shows how much of the course content
+      the learner has completed;
+    - the Grades card, which shows the current grade against the passing
+      grade, the letter-grade ranges, credit eligibility, and the upgrade
+      prompt for audit learners.
+
+    In a course without criteria, or when the criteria request fails, both
+    cards show as usual.  In every course, both cards stay hidden until the
+    criteria request succeeds or fails, so that they never appear and then
+    disappear.
+    If the course has criteria but the panel cannot be shown, for example
+    because the course outline fails to load, the cards' place stays empty.
 
   ``above``
     Both cards always show.  In a course with criteria, the panel appears
     above the Course completion card.
 
-  In both modes, the Grade summary and Detailed grades sections below, and any
-  certificate status message between the two cards, are unchanged.
+  With either value, the Grade summary and Detailed grades sections below the
+  cards, and any certificate status message between them, are unchanged.
 
 To set it without Tutor, put it in the ``config`` of this app in the site
-config's ``apps``, or in ``commonAppConfig`` to set it for the whole site.
-For example:
+config's ``apps``, or in ``commonAppConfig`` to set it for the whole site:
 
 .. code-block:: tsx
 
@@ -242,6 +246,8 @@ For example:
       // ...
       { ...competenciesApp, config: { PROGRESS_PANEL_PLACEMENT: 'above' } },
     ],
+    // or, site-wide:
+    commonAppConfig: { PROGRESS_PANEL_PLACEMENT: 'above' },
 
 On a Tutor site, `openedx-core issue 828`_ plans a tutor-mfe setting that
 chooses the value.  That issue is open and the setting does not exist yet.
@@ -249,9 +255,8 @@ chooses the value.  That issue is open and the setting does not exist yet.
 In ``replacement``, the app replaces the layout of two Learning slots,
 ``org.openedx.frontend.slot.learning.progressTabCourseCompletion.v1`` and
 ``org.openedx.frontend.slot.learning.progressTabCourseGrade.v1``.  A slot has
-one layout, and the last layout replacement registered wins.  If another app
-replaces the layout of either slot, it overrides this one, or this one
-overrides it, depending on the order of ``apps``.
+one layout.  If another app also replaces the layout of either slot, the app
+listed later in ``apps`` wins.
 
 .. _openedx-core issue 828: https://github.com/openedx/openedx-core/issues/828
 
