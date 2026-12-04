@@ -1,9 +1,9 @@
 import { IntlProvider } from '@openedx/frontend-base';
-import {
-  act, fireEvent, render, screen, within,
-} from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import type { CardNode, CompetencyCardData, TagGroups } from '@src/data/types';
-import { collectUnexpectedConsoleErrors, stubResizeObserver } from '@src/tests/libraryTestNoise';
+import {
+  collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors, stubResizeObserver,
+} from '@src/tests/libraryTestNoise';
 import CompetencyCard from './CompetencyCard';
 
 let unexpectedErrors: unknown[][];
@@ -43,11 +43,7 @@ describe('CompetencyCard', () => {
   });
 
   afterEach(() => {
-    try {
-      expect(unexpectedErrors).toEqual([]);
-    } finally {
-      jest.restoreAllMocks();
-    }
+    expectNoUnexpectedConsoleErrors(unexpectedErrors);
   });
 
   it('shows a top-level tag with criteria as a level 3 heading with its icon label and group line', () => {
@@ -288,30 +284,6 @@ describe('CompetencyCard', () => {
     const name = screen.getByText('Communication');
     expect(name).toHaveClass('text-truncate', 'flex-grow-1');
     expect(heading).toContainElement(name);
-  });
-
-  it('gives each card a unique, valid HTML tooltip id even for awkward or repeated names', async () => {
-    jest.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300);
-    jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
-    const heading = node(['Tags & "quotes" <b>', 'a b/c: 1.2'], { tagId: 1, hasCriteria: true });
-    renderCard({ breadcrumb: [], heading });
-    renderCard({ breadcrumb: [], heading });
-    const names = screen.getAllByText('a b/c: 1.2');
-    const ids: string[] = [];
-    for (const name of names) {
-      // Popper positions the tooltip in a microtask, so each hover runs inside an async act.
-      await act(async () => {
-        fireEvent.mouseEnter(name);
-      });
-      ids.push((document.querySelector('.tooltip') as HTMLElement).id);
-      await act(async () => {
-        fireEvent.mouseLeave(name);
-        fireEvent.blur(name);
-      });
-    }
-    expect(ids).toHaveLength(2);
-    ids.forEach(id => expect(id).toMatch(/^[A-Za-z][A-Za-z0-9_-]*$/));
-    expect(new Set(ids).size).toBe(2);
   });
 
   it('shows no link', () => {

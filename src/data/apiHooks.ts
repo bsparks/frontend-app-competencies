@@ -19,7 +19,7 @@ export const hasCompetencyCriteria = (data: CourseCriteriaResponse | undefined):
   (data?.criteria.length ?? 0) > 0
 );
 
-/** Loads the course's competency criteria on the shell's query client, logging a failure once. */
+/** Loads the course's competency criteria on the shell's query client. */
 export const useCourseCompetencyCriteria = (courseId: string): UseQueryResult<CourseCriteriaResponse> => {
   useQueryErrorLogging();
   return useQuery({
@@ -29,7 +29,7 @@ export const useCourseCompetencyCriteria = (courseId: string): UseQueryResult<Co
   });
 };
 
-/** Loads the course outline on the shell's query client, logging a failure once; waits until `enabled`. */
+/** Loads the course outline on the shell's query client; waits until `enabled`. */
 export const useCourseOutline = (courseId: string, { enabled }: { enabled: boolean }): UseQueryResult<CourseOutline> => {
   useQueryErrorLogging();
   return useQuery({
@@ -43,8 +43,9 @@ export const useCourseOutline = (courseId: string, { enabled }: { enabled: boole
 /**
  * Loads the course's competency cards.
  *
- * `isReady` is true only once the course has criteria and both requests have succeeded;
- * until then `sections` is empty. A course without criteria does not request the outline.
+ * `isReady` is true once the course has criteria, both requests have succeeded, and the
+ * response yields at least one card; `sections` is empty whenever `isReady` is false. A course
+ * without criteria does not request the outline.
  */
 export const useCompetencyCards = (courseId: string): { sections: TaxonomySection[]; isReady: boolean } => {
   const criteria = useCourseCompetencyCriteria(courseId);
@@ -52,10 +53,10 @@ export const useCompetencyCards = (courseId: string): { sections: TaxonomySectio
   const outline = useCourseOutline(courseId, { enabled: hasCriteria });
   const criteriaData = criteria.data;
   const outlineData = outline.data;
-  const isReady = hasCriteria && outlineData !== undefined;
+  const hasBoth = hasCriteria && outlineData !== undefined;
   const sections = useMemo(
-    () => (isReady && criteriaData && outlineData ? buildCompetencyCards(criteriaData, outlineData) : []),
-    [isReady, criteriaData, outlineData],
+    () => (hasBoth && criteriaData && outlineData ? buildCompetencyCards(criteriaData, outlineData) : []),
+    [hasBoth, criteriaData, outlineData],
   );
-  return { sections, isReady };
+  return { sections, isReady: sections.length > 0 };
 };

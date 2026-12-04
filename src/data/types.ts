@@ -4,7 +4,6 @@ export interface RawTaxonomy {
   id: number; name: string;
 }
 
-/** One tag on a competency's lineage: the tag's id and its name. */
 export interface RawLineageEntry {
   id: number;
   name: string;

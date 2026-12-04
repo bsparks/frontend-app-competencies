@@ -1,28 +1,28 @@
 import { Overlay, Tooltip } from '@openedx/paragon';
 import {
-  useCallback, useEffect, useRef, useState,
+  useCallback, useEffect, useId, useRef, useState,
 } from 'react';
 
 const HIDE_DELAY_MS = 200;
 
 interface TruncatedNameProps {
   name: string;
-  tooltipId: string;
 }
 
 /**
- * A name kept on one line and cut short with an ellipsis. Only while it is cut short does the
- * name become a tab stop and show a tooltip with the full name, on hover and on focus.
+ * A name kept on one line and cut short with an ellipsis. Only a truncated name is a tab stop,
+ * and it shows the full name in a tooltip on hover and on focus.
  *
- * The full name stays in the DOM, so a screen reader reads it whole, and the tooltip is hidden from
- * assistive technology so the name is not read a second time. The tooltip hides on blur, on Escape
- * or a click elsewhere, and 200 ms after the pointer leaves the name or the tooltip, unless the
- * pointer enters either one first, so the pointer can reach the tooltip (WCAG 1.4.13).
+ * The full name stays in the DOM, and the tooltip is hidden from assistive technology so the name
+ * is not read twice. The tooltip stays while the name has focus or the pointer is over the name
+ * or the tooltip, and can be dismissed with Escape (WCAG 1.4.13) or a click elsewhere.
  *
  * The name is a `flex-grow-1` item, meant to sit in a flex row owned by the caller.
  */
-const TruncatedName = ({ name, tooltipId }: TruncatedNameProps) => {
+const TruncatedName = ({ name }: TruncatedNameProps) => {
+  const tooltipId = useId();
   const nameRef = useRef<HTMLSpanElement>(null);
+  const hasFocus = useRef(false);
   const hideTimer = useRef<ReturnType<typeof setTimeout>>();
   const [isTruncated, setIsTruncated] = useState(false);
   const [isShown, setIsShown] = useState(false);
@@ -58,8 +58,19 @@ const TruncatedName = ({ name, tooltipId }: TruncatedNameProps) => {
   }, [cancelHide]);
   const hideSoon = useCallback(() => {
     cancelHide();
+    if (hasFocus.current) {
+      return;
+    }
     hideTimer.current = setTimeout(() => setIsShown(false), HIDE_DELAY_MS);
   }, [cancelHide]);
+  const handleFocus = useCallback(() => {
+    hasFocus.current = true;
+    show();
+  }, [show]);
+  const handleBlur = useCallback(() => {
+    hasFocus.current = false;
+    hide();
+  }, [hide]);
 
   return (
     <>
@@ -69,8 +80,8 @@ const TruncatedName = ({ name, tooltipId }: TruncatedNameProps) => {
         tabIndex={isTruncated ? 0 : undefined}
         onMouseEnter={show}
         onMouseLeave={hideSoon}
-        onFocus={show}
-        onBlur={hide}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
       >
         {name}
       </span>

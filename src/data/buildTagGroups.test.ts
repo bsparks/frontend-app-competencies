@@ -102,26 +102,13 @@ describe('buildTagGroups', () => {
 
   it('puts criteria with the same rule in one box, and orders boxes by lowest criterion id', () => {
     const criteria = [
+      criterion(3, 3, 'q2'),
       criterion(1, 3, 'final', gradeRule('gte', 0.9)),
       criterion(2, 3, 'q1'),
-      criterion(3, 3, 'q2'),
     ];
     const boxes = build(base, criteria, { q1: 'Quiz 1', q2: 'Quiz 2', final: 'Final Project' }).get(1)!.groups[0].ruleBoxes;
     expect(boxes.map(b => b.subsections.map(s => s.title))).toEqual([['Final Project'], ['Quiz 1', 'Quiz 2']]);
     expect(boxes[1].rule).toEqual({ ruleType: 'Grade', rulePayload: gradeRule('gte', 0.75) });
-  });
-
-  it('orders the 0.75 box before the 0.9 box when the 0.75 criteria have lower ids', () => {
-    const criteria = [
-      criterion(1, 3, 'q1'),
-      criterion(2, 3, 'q2'),
-      criterion(3, 3, 'final', gradeRule('gte', 0.9)),
-    ];
-    const boxes = build(base, criteria, { q1: 'Quiz 1', q2: 'Quiz 2', final: 'Final Project' }).get(1)!.groups[0].ruleBoxes;
-    expect(boxes).toHaveLength(2);
-    expect(boxes[0].rule.rulePayload.value).toBe(0.75);
-    expect(boxes[0].subsections.map(s => s.title)).toEqual(['Quiz 1', 'Quiz 2']);
-    expect(boxes[1].rule.rulePayload.value).toBe(0.9);
   });
 
   it('counts the criteria whose subsection is not in the outline as hidden', () => {
@@ -194,6 +181,13 @@ describe('buildTagGroups', () => {
     const boxes = build(base, criteria, { q1: 'Quiz 1', q2: 'Quiz 2' }).get(1)!.groups[0].ruleBoxes;
     expect(boxes).toHaveLength(1);
     expect(boxes[0].subsections).toHaveLength(2);
+    expect(loggingService.logError).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs an unrecognized rule once when it sits in two bottom-tier groups', () => {
+    const payload = { op: 'between', value: 0.5, scale: 'percent' };
+    const groups = [...base, group(4, 2)];
+    build(groups, [criterion(1, 3, 'q1', payload), criterion(2, 4, 'q1', payload)], { q1: 'Quiz 1' });
     expect(loggingService.logError).toHaveBeenCalledTimes(1);
   });
 

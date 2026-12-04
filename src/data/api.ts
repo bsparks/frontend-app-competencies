@@ -3,9 +3,7 @@ import { getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-bas
 import type { CourseCriteriaResponse, CourseOutline } from './types';
 
 /**
- * Fetches the competency criteria configured for a course.
- *
- * Resolves to the response body unchanged (snake_case keys).
+ * Resolves to the response body unchanged, in snake_case.
  */
 export const getCourseCompetencyCriteria = async (courseId: string): Promise<CourseCriteriaResponse> => {
   const url = `${getSiteConfig().lmsBaseUrl}/api/cbe/v1/courses/${courseId}/criteria/`;
@@ -14,9 +12,10 @@ export const getCourseCompetencyCriteria = async (courseId: string): Promise<Cou
 };
 
 /**
- * Fetches the course outline (sections and sequences) from the learning sequences API.
- *
- * Resolves to the `outline` object of the response body, unchanged.
+ * Resolves to the response's `outline` object, unchanged. The request sends no `user`
+ * parameter, so the LMS applies the requesting user's visibility and honors masquerade. The
+ * panel needs both: staff see every subsection by name, and staff viewing as a learner see
+ * what that learner sees.
  */
 export const getCourseOutline = async (courseId: string): Promise<CourseOutline> => {
   const url = `${getSiteConfig().lmsBaseUrl}/api/learning_sequences/v1/course_outline/${courseId}`;

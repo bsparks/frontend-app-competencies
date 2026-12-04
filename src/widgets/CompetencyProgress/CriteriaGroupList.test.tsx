@@ -17,6 +17,10 @@ const renderList = (tagGroups: TagGroups) => render(
 );
 
 describe('CriteriaGroupList', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('shows an all-of group with its single rule on the group line', () => {
     renderList({ separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')])])] });
     const line = screen.getByText('Complete all of the following at 80% or better');
@@ -209,7 +213,6 @@ describe('CriteriaGroupList', () => {
     });
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
     expect(errorSpy).not.toHaveBeenCalled();
-    errorSpy.mockRestore();
   });
 
   it('breaks long text and renders no links', () => {

@@ -1,5 +1,9 @@
+import { initializeMockApp } from '@openedx/frontend-base';
+
 import { buildCompetencyCards } from '@src/data/buildCompetencyCards';
-import { ancestorId, makeCompetency, makeGroupChain, makeOutline, makeResponse } from '@src/tests/competencyFixtures';
+import {
+  ancestorId, bottomTierGroupId, makeCompetency, makeGroupChain, makeOutline, makeResponse,
+} from '@src/tests/competencyFixtures';
 import type {
   CardNode, RawCompetency, RawLineageEntry, RawTaxonomy,
 } from '@src/data/types';
@@ -35,6 +39,12 @@ const only = (competencies: RawCompetency[], taxonomies?: RawTaxonomy[]) => {
 };
 
 describe('buildCompetencyCards', () => {
+  let loggingService: { logError: jest.Mock };
+
+  beforeEach(() => {
+    ({ loggingService } = initializeMockApp() as unknown as { loggingService: { logError: jest.Mock } });
+  });
+
   it('returns no sections for an empty response', () => {
     expect(buildCompetencyCards(makeResponse({}), outline)).toEqual([]);
   });
@@ -100,6 +110,7 @@ describe('buildCompetencyCards', () => {
     expect(cards[0].heading.children.map(c => c.name)).toEqual(['Analysis', 'Inference']);
     expect(cards[1].heading.children.map(c => c.name)).toEqual(['Root Cause Analysis']);
     expect(cards[2].heading.children).toEqual([]);
+    expect(loggingService.logError).not.toHaveBeenCalled();
   });
 
   it('orders rows and cards by the lowest competency index at or below them', () => {
@@ -138,12 +149,6 @@ describe('buildCompetencyCards', () => {
     });
     expect(cards[0].heading.groups).toBeNull();
     expect(cards[0].heading.children[1].groups).toBeNull();
-  });
-
-  it('gives a heading with criteria hasCriteria and its competency id as tag id', () => {
-    const { cards } = only([makeCompetency(5, 1, [{ id: 5, name: 'Communication' }])]);
-    expect(cards[0].heading.hasCriteria).toBe(true);
-    expect(cards[0].heading.tagId).toBe(5);
   });
 
   it('gives competencies that share an ancestor one node with its one id', () => {
@@ -223,7 +228,7 @@ describe('buildCompetencyCards', () => {
     expect(cards).toHaveLength(1);
     expect(cards[0].heading.tagId).toBe(1);
     expect(cards[0].heading.hasCriteria).toBe(true);
-    expect(cards[0].heading.groups?.groups[0].id).toBe(13);
+    expect(cards[0].heading.groups?.groups[0].id).toBe(bottomTierGroupId(1));
     expect(cards[0].heading.children.map(c => c.tagId)).toEqual([2]);
   });
 
@@ -258,13 +263,16 @@ describe('buildCompetencyCards', () => {
     expect(sections[0].cards[0].heading.groups).not.toBe(sections[1].cards[0].heading.groups);
   });
 
-  it('leaves out a competency with an empty lineage or an unknown taxonomy', () => {
-    const { cards } = only([
-      makeCompetency(1, 1, []),
-      makeCompetency(2, 99, ['Orphan']),
-      makeCompetency(3, 1, ['Communication']),
-    ]);
+  it('leaves out a competency with an empty lineage and logs once', () => {
+    const { cards } = only([makeCompetency(1, 1, []), makeCompetency(3, 1, ['Communication'])]);
     expect(cards.map(c => c.heading.name)).toEqual(['Communication']);
+    expect(loggingService.logError).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves out a competency of an unknown taxonomy without logging', () => {
+    const { cards } = only([makeCompetency(2, 99, ['Orphan']), makeCompetency(3, 1, ['Communication'])]);
+    expect(cards.map(c => c.heading.name)).toEqual(['Communication']);
+    expect(loggingService.logError).not.toHaveBeenCalled();
   });
 
   it('leaves out a competency whose lineage entry lacks an id or a name, and still renders the others', () => {
@@ -274,6 +282,25 @@ describe('buildCompetencyCards', () => {
     noName.lineage = [{ id: 2 } as unknown as RawLineageEntry];
     const { cards } = only([noId, noName, makeCompetency(3, 1, ['Writing'])]);
     expect(cards.map(c => c.heading.name)).toEqual(['Writing']);
+    expect(loggingService.logError).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves out competencies whose lineage is a list of names and logs once', () => {
+    const asNames = (competency: RawCompetency) => (
+      { ...competency, lineage: ['Root Cause Analysis'] as unknown as RawLineageEntry[] }
+    );
+    const sections = build([asNames(makeCompetency(1, 1, ['A'])), asNames(makeCompetency(2, 1, ['B']))]);
+    expect(sections).toEqual([]);
+    expect(loggingService.logError).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves out a competency whose lineage does not end with its own id, and still renders the others', () => {
+    const { cards } = only([
+      makeCompetency(7, 1, [{ id: 8, name: 'Writing' }]),
+      makeCompetency(3, 1, ['Communication']),
+    ]);
+    expect(cards.map(c => c.heading.name)).toEqual(['Communication']);
+    expect(loggingService.logError).toHaveBeenCalledTimes(1);
   });
 
   it('returns no section for a taxonomy without cards', () => {

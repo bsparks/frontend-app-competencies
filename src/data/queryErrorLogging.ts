@@ -1,15 +1,10 @@
 import { useEffect } from 'react';
 import { logError } from '@openedx/frontend-base';
-import { matchQuery, type QueryCacheNotifyEvent, type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { matchQuery, type QueryCacheNotifyEvent, useQueryClient } from '@tanstack/react-query';
 
 import { appId } from '@src/constants';
 
 const appQueries = { queryKey: [appId] };
-
-// Clients this app already listens to.  The subscription is never removed: the listener is
-// shared by every component on the client, so a per-hook cleanup would remove it while other
-// components on the same client still need it.
-const subscribedClients = new WeakSet<QueryClient>();
 
 const logAppQueryError = (event: QueryCacheNotifyEvent) => {
   if (
@@ -43,9 +38,8 @@ export const shouldRetryQuery = (failureCount: number, error: Error): boolean =>
 export const useQueryErrorLogging = () => {
   const queryClient = useQueryClient();
   useEffect(() => {
-    if (!subscribedClients.has(queryClient)) {
-      subscribedClients.add(queryClient);
-      queryClient.getQueryCache().subscribe(logAppQueryError);
-    }
+    // Never unsubscribed: every component on the client shares the listener, and subscribing it
+    // again is a no-op because the cache keeps its listeners in a set.
+    queryClient.getQueryCache().subscribe(logAppQueryError);
   }, [queryClient]);
 };

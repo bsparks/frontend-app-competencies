@@ -4,19 +4,20 @@ import type { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 
 import {
-  gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
+  bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
 } from '@src/tests/competencyFixtures';
-import { collectUnexpectedConsoleErrors, stubResizeObserver } from '@src/tests/libraryTestNoise';
+import {
+  collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors, stubResizeObserver,
+} from '@src/tests/libraryTestNoise';
 import renderWithProviders from '@src/tests/renderWithProviders';
 
 import CompetencyProgressPanel from './CompetencyProgressPanel';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 const usageKey = 'block-v1:edX+DemoX+Demo_Course+type@sequential+block@s1';
-const placeholder = 'Competency progress will appear here.';
 
 const criterion = (id: number, tagId: number) => ({
-  id, group_id: tagId * 10 + 3, object_id: usageKey, rule_type: 'Grade', rule_payload: gradeRule('gte', 0.8),
+  id, group_id: bottomTierGroupId(tagId), object_id: usageKey, rule_type: 'Grade', rule_payload: gradeRule('gte', 0.8),
 });
 
 // Communication is listed first so that its card comes first.
@@ -74,11 +75,7 @@ describe('CompetencyProgressPanel', () => {
 
   afterEach(() => {
     axiosMock.restore();
-    try {
-      expect(unexpectedErrors).toEqual([]);
-    } finally {
-      jest.restoreAllMocks();
-    }
+    expectNoUnexpectedConsoleErrors(unexpectedErrors);
   });
 
   it('shows the taxonomy heading and then a card for each top-level competency with criteria', async () => {
@@ -97,7 +94,6 @@ describe('CompetencyProgressPanel', () => {
     expect(cards[2]).toHaveTextContent(/^Problem Definition$/);
     cards.forEach(card => expect(follows(heading, card)).toBe(true));
     expect(within(container).getByText('Problem Solving')).toBeInTheDocument();
-    expect(screen.queryByText(placeholder)).not.toBeInTheDocument();
   });
 
   it('shows each taxonomy heading before its own cards, in taxonomy name order', async () => {
@@ -150,7 +146,6 @@ describe('CompetencyProgressPanel', () => {
 
     await waitFor(() => expect(requestsTo(criteriaUrl)).toHaveLength(1));
     expect(container).toBeEmptyDOMElement();
-    expect(screen.queryByText(placeholder)).not.toBeInTheDocument();
   });
 
   it('renders nothing while only the outline is pending', async () => {
@@ -171,7 +166,6 @@ describe('CompetencyProgressPanel', () => {
     await settle(queryClient);
     expect(requestsTo(outlineUrl)).toHaveLength(0);
     expect(container).toBeEmptyDOMElement();
-    expect(screen.queryByText(placeholder)).not.toBeInTheDocument();
   });
 
   it.each([404, 403])('renders nothing when the criteria request fails with %s', async (status) => {
@@ -181,7 +175,6 @@ describe('CompetencyProgressPanel', () => {
 
     await settle(queryClient);
     expect(container).toBeEmptyDOMElement();
-    expect(screen.queryByText(placeholder)).not.toBeInTheDocument();
   });
 
   it('renders nothing when the outline request fails', async () => {
@@ -193,6 +186,5 @@ describe('CompetencyProgressPanel', () => {
     await waitFor(() => expect(requestsTo(outlineUrl)).toHaveLength(1));
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(container).toBeEmptyDOMElement();
-    expect(screen.queryByText(placeholder)).not.toBeInTheDocument();
   });
 });

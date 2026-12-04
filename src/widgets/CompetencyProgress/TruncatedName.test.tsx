@@ -1,9 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { collectUnexpectedConsoleErrors } from '@src/tests/libraryTestNoise';
+import { collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors } from '@src/tests/libraryTestNoise';
 import TruncatedName from './TruncatedName';
 
 const NAME = 'A very long competency name that does not fit';
-const TOOLTIP_ID = 'name-tooltip-1';
 
 let observerCallback: () => void;
 let disconnect: jest.Mock;
@@ -11,7 +10,7 @@ let scrollWidth: number;
 let clientWidth: number;
 let unexpectedErrors: unknown[][];
 
-const renderName = () => render(<TruncatedName name={NAME} tooltipId={TOOLTIP_ID} />);
+const renderName = () => render(<TruncatedName name={NAME} />);
 const getName = () => screen.getByText(NAME, { selector: '.text-truncate' });
 const getTooltip = () => screen.getByText(NAME, { selector: '.tooltip-inner' }).closest('.tooltip') as HTMLElement;
 const queryTooltip = () => document.querySelector('.tooltip');
@@ -41,11 +40,7 @@ describe('TruncatedName', () => {
 
   afterEach(() => {
     jest.useRealTimers();
-    try {
-      expect(unexpectedErrors).toEqual([]);
-    } finally {
-      jest.restoreAllMocks();
-    }
+    expectNoUnexpectedConsoleErrors(unexpectedErrors);
   });
 
   describe('when the name fits', () => {
@@ -134,11 +129,24 @@ describe('TruncatedName', () => {
       expect(getTooltip()).toBeInTheDocument();
     });
 
+    it('keeps the tooltip while the name has focus after the pointer enters and leaves it', async () => {
+      jest.useFakeTimers();
+      renderName();
+      await interact(() => getName().focus());
+      await interact(() => fireEvent.mouseEnter(getName()));
+      await interact(() => fireEvent.mouseLeave(getName()));
+      await advance(300);
+      expect(getTooltip()).toBeInTheDocument();
+      expect(getName()).toHaveFocus();
+      await interact(() => getName().blur());
+      expect(queryTooltip()).not.toBeInTheDocument();
+    });
+
     it('gives the tooltip no tooltip role and hides it from assistive technology', async () => {
       renderName();
       await interact(() => fireEvent.mouseEnter(getName()));
       const tooltip = getTooltip();
-      expect(tooltip).toHaveAttribute('id', TOOLTIP_ID);
+      expect(tooltip.id).not.toBe('');
       expect(tooltip).toHaveAttribute('role', 'none');
       expect(tooltip).toHaveAttribute('aria-hidden', 'true');
       expect(getName()).not.toHaveAttribute('aria-describedby');
@@ -176,6 +184,14 @@ describe('TruncatedName', () => {
     expect(getName()).not.toHaveAttribute('tabindex');
     truncate();
     await interact(() => observerCallback());
+    expect(getName()).toHaveAttribute('tabindex', '0');
+  });
+
+  it('measures again when the name changes', () => {
+    const { rerender } = render(<TruncatedName name="Short" />);
+    expect(screen.getByText('Short')).not.toHaveAttribute('tabindex');
+    truncate();
+    rerender(<TruncatedName name={NAME} />);
     expect(getName()).toHaveAttribute('tabindex', '0');
   });
 

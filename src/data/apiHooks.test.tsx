@@ -5,10 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { appId } from '@src/constants';
+import type { RawCompetency } from '@src/data/types';
 
 import { useCompetencyCards, useCourseCompetencyCriteria } from './apiHooks';
-import { buildCompetencyCards } from './buildCompetencyCards';
-import { gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse } from '@src/tests/competencyFixtures';
+import {
+  bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
+} from '@src/tests/competencyFixtures';
 
 describe('competency card hooks', () => {
   const courseId = 'course-v1:Org1+Python100+Fall2026';
@@ -24,7 +26,7 @@ describe('competency card hooks', () => {
     competencies: [makeCompetency(1, 1, ['Root Cause Analysis'])],
     groups: makeGroupChain([1]),
     criteria: [{
-      id: 1, group_id: 13, object_id: usageKey, rule_type: 'Grade', rule_payload: gradeRule('gte', 0.75),
+      id: 1, group_id: bottomTierGroupId(1), object_id: usageKey, rule_type: 'Grade', rule_payload: gradeRule('gte', 0.75),
     }],
   });
   const outline = makeOutline({ [usageKey]: 'Quiz A' });
@@ -66,9 +68,64 @@ describe('competency card hooks', () => {
     const { result } = renderHook(() => useCompetencyCards(courseId), { wrapper });
 
     await waitFor(() => expect(result.current.isReady).toBe(true));
-    expect(result.current.sections).toEqual(buildCompetencyCards(criteriaBody, outline));
-    expect(result.current.sections.length).toBeGreaterThan(0);
+    expect(result.current.sections).toHaveLength(1);
+    expect(result.current.sections[0].name).toBe('Python');
+    expect(result.current.sections[0].cards.map(card => card.heading.name)).toEqual(['Root Cause Analysis']);
     expect(loggingService.logError).not.toHaveBeenCalled();
+  });
+
+  it('is not ready, with no sections, when the response yields no card', async () => {
+    const withNames = makeResponse({
+      taxonomies: [{ id: 1, name: 'Python' }],
+      competencies: [{
+        ...makeCompetency(1, 1, ['Root Cause Analysis']),
+        lineage: ['Root Cause Analysis'],
+      } as unknown as RawCompetency],
+      groups: makeGroupChain([1]),
+      criteria: criteriaBody.criteria,
+    });
+    axiosMock.onGet(criteriaUrl).reply(200, withNames);
+    axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
+
+    const { result } = renderHook(() => useCompetencyCards(courseId), { wrapper });
+
+    await waitFor(() => expect(requestsTo(outlineUrl)).toHaveLength(1));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(result.current).toEqual({ sections: [], isReady: false });
+  });
+
+  it('loads the cards of the new course when the course changes', async () => {
+    const otherCourseId = 'course-v1:Org1+Java200+Fall2026';
+    const otherCriteriaUrl = criteriaUrl.replace(courseId, otherCourseId);
+    const otherOutlineUrl = outlineUrl.replace(courseId, otherCourseId);
+    axiosMock.onGet(criteriaUrl).reply(200, criteriaBody);
+    axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
+    axiosMock.onGet(otherCriteriaUrl).reply(200, { ...criteriaBody, taxonomies: [{ id: 1, name: 'Java' }] });
+    axiosMock.onGet(otherOutlineUrl).reply(200, { course_key: otherCourseId, outline });
+
+    const { result, rerender } = renderHook(({ id }) => useCompetencyCards(id), {
+      wrapper,
+      initialProps: { id: courseId },
+    });
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    expect(result.current.sections.map(section => section.name)).toEqual(['Python']);
+    rerender({ id: otherCourseId });
+    await waitFor(() => expect(result.current.sections.map(section => section.name)).toEqual(['Java']));
+    expect(requestsTo(otherOutlineUrl)).toHaveLength(1);
+  });
+
+  it('retries a 500 on the criteria request three times and logs once', async () => {
+    queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
+    axiosMock.onGet(criteriaUrl).reply(500);
+
+    const { result } = renderHook(() => useCompetencyCards(courseId), { wrapper });
+
+    await waitFor(() => expect(loggingService.logError).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(result.current).toEqual({ sections: [], isReady: false });
+    expect(requestsTo(criteriaUrl)).toHaveLength(4);
+    expect(loggingService.logError).toHaveBeenCalledTimes(1);
   });
 
   it('is not ready, with no sections, while the criteria are pending', () => {

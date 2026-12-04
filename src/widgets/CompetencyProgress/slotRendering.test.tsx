@@ -6,10 +6,12 @@ import { screen, waitFor } from '@testing-library/react';
 
 import { progressTabCertificateStatusSidePanelSlotId, progressTabCourseCompletionSlotId } from '@src/constants';
 import {
-  gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
+  bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
 } from '@src/tests/competencyFixtures';
 import { competenciesApp } from '@src/index';
-import { collectUnexpectedConsoleErrors, stubResizeObserver } from '@src/tests/libraryTestNoise';
+import {
+  collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors, stubResizeObserver,
+} from '@src/tests/libraryTestNoise';
 import renderAtProgressRoute from '@src/tests/renderAtProgressRoute';
 import renderWithProviders from '@src/tests/renderWithProviders';
 
@@ -21,7 +23,7 @@ const criteriaResponse = makeResponse({
   competencies: [makeCompetency(1, 1, ['Communication'])],
   groups: makeGroupChain([1]),
   criteria: [{
-    id: 1, group_id: 13, object_id: usageKey, rule_type: 'Grade', rule_payload: gradeRule('gte', 0.8),
+    id: 1, group_id: bottomTierGroupId(1), object_id: usageKey, rule_type: 'Grade', rule_payload: gradeRule('gte', 0.8),
   }],
 });
 const outline = makeOutline({ [usageKey]: 'Quiz A' });
@@ -52,11 +54,7 @@ describe('CompetencyProgress widgets rendered through their slots', () => {
 
   afterEach(() => {
     axiosMock.restore();
-    try {
-      expect(unexpectedErrors).toEqual([]);
-    } finally {
-      jest.restoreAllMocks();
-    }
+    expectNoUnexpectedConsoleErrors(unexpectedErrors);
   });
 
   it('puts the panel before the default content of the main column slot', async () => {

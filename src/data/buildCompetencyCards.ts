@@ -1,13 +1,19 @@
+import { logError } from '@openedx/frontend-base';
+
 import { buildTagGroups } from './buildTagGroups';
 import type {
   CardNode, CompetencyCardData, CourseCriteriaResponse, CourseOutline, RawCompetency, TaxonomySection,
 } from './types';
 
-/** Whether a competency has a lineage whose every entry has a numeric id and a string name. */
-const hasUsableLineage = ({ lineage }: RawCompetency) => (
+/**
+ * Whether a competency's lineage lets it be laid out; `buildCompetencyCards` lists the
+ * conditions under "Left out".
+ */
+const hasUsableLineage = ({ id, lineage }: RawCompetency) => (
   Array.isArray(lineage)
   && lineage.length > 0
   && lineage.every(entry => typeof entry?.id === 'number' && typeof entry?.name === 'string')
+  && lineage[lineage.length - 1].id === id
 );
 
 /** A competency in the taxonomy being laid out, with its position in the response's `competencies`. */
@@ -28,7 +34,6 @@ const buildCards = (
 ): CompetencyCardData[] => {
   const lineages = tags.map(tag => tag.competency.lineage.map(entry => entry.name));
 
-  // A tag heads its own card when it is top-level or has a criteria tag below it; otherwise its parent does.
   const heads = lineages.map(lineage => (
     lineage.length === 1 || lineages.some(other => isProperPrefix(lineage, other))
       ? lineage
@@ -79,9 +84,6 @@ const buildCards = (
       }
     });
 
-    nodes.forEach(({ node }) => {
-      node.children.sort((a, b) => nodes.get(pathKey(a.path))!.firstIndex - nodes.get(pathKey(b.path))!.firstIndex);
-    });
     return { card: { breadcrumb: root.slice(0, -1), heading: rootEntry.node }, firstIndex: rootEntry.firstIndex };
   };
 
@@ -99,27 +101,34 @@ const buildCards = (
  *   below another card's heading merges into that card.
  * - Card: a tree of tags rooted at its heading, holding the tags on the path to each tag with
  *   criteria. The breadcrumb is the heading's ancestors.
- * - Nodes: every node carries its tag's id from the competencies' lineage entries. A node whose
- *   tag has criteria has `hasCriteria: true` and its groups, or `groups: null` when the tag has
- *   no course-level group. Other nodes have `hasCriteria: false` and `groups: null`.
+ * - Nodes: see `CardNode`.
  * - Order: siblings and cards are ordered by the lowest position in `competencies` of a tag
  *   with criteria at or below them. Sections are sorted by taxonomy name.
- * - Left out: a competency with an empty lineage, a lineage entry without an id or a name, or
- *   an unknown taxonomy, and a taxonomy without cards.
+ * - Left out: competencies whose lineage is empty, has an entry without a numeric id or a
+ *   string name, or does not end with the competency itself, reported together in one
+ *   `logError` call with their count and ids; competencies of an unknown taxonomy; and
+ *   taxonomies without cards.
  */
 export const buildCompetencyCards = (
   response: CourseCriteriaResponse,
   outline: CourseOutline,
 ): TaxonomySection[] => {
   const groupsByTag = buildTagGroups(response, outline);
+  const usable = response.competencies
+    .map((competency, index) => ({ competency, index }))
+    .filter(({ competency }) => hasUsableLineage(competency));
+  if (usable.length < response.competencies.length) {
+    const dropped = response.competencies.filter(competency => !hasUsableLineage(competency));
+    logError(
+      `Left out ${dropped.length} of ${response.competencies.length} competencies with an unusable lineage; ids: ${dropped.map(c => c.id).join(', ')}`,
+    );
+  }
   return response.taxonomies
     .map(taxonomy => ({
       taxonomyId: taxonomy.id,
       name: taxonomy.name,
       cards: buildCards(
-        response.competencies
-          .map((competency, index) => ({ competency, index }))
-          .filter(({ competency }) => competency.taxonomy_id === taxonomy.id && hasUsableLineage(competency)),
+        usable.filter(({ competency }) => competency.taxonomy_id === taxonomy.id),
         groupsByTag,
       ),
     }))

@@ -54,9 +54,12 @@ export const makeCompetency = (
   return { id, name: entries[entries.length - 1]?.name ?? '', external_id: null, lineage: entries, taxonomy_id: taxonomyId };
 };
 
+/** The id `makeGroupChain` gives the bottom-tier group of the competency with this id. */
+export const bottomTierGroupId = (tagId: number): number => tagId * 10 + 3;
+
 /** Builds a root group, a course-level group, and one bottom-tier group for each given competency id. */
 export const makeGroupChain = (competencyIds: number[]): RawGroup[] => competencyIds.flatMap(tagId => ([
   { id: tagId * 10 + 1, tag_id: tagId, parent_id: null, name: 'Root', logic_operator: null, ordering: 0 },
   { id: tagId * 10 + 2, tag_id: tagId, parent_id: tagId * 10 + 1, name: 'Course', logic_operator: null, ordering: 0 },
-  { id: tagId * 10 + 3, tag_id: tagId, parent_id: tagId * 10 + 2, name: 'Group', logic_operator: 'AND' as const, ordering: 0 },
+  { id: bottomTierGroupId(tagId), tag_id: tagId, parent_id: tagId * 10 + 2, name: 'Group', logic_operator: 'AND' as const, ordering: 0 },
 ]));

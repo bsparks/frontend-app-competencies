@@ -4,7 +4,7 @@ const KNOWN_LIBRARY_WARNING = 'Support for defaultProps will be removed from fun
 /**
  * Spies on `console.error`, swallowing the one known react-bootstrap `defaultProps` warning,
  * and returns the list that collects the arguments of every other call. Call it in `beforeEach`,
- * assert the list is empty in `afterEach`, and restore mocks there even if that assertion fails.
+ * and pass the list to `expectNoUnexpectedConsoleErrors` in `afterEach`.
  */
 export const collectUnexpectedConsoleErrors = (): unknown[][] => {
   const unexpectedErrors: unknown[][] = [];
@@ -14,6 +14,15 @@ export const collectUnexpectedConsoleErrors = (): unknown[][] => {
     }
   });
   return unexpectedErrors;
+};
+
+/** Asserts that `collectUnexpectedConsoleErrors` collected nothing, and restores mocks even if it did. */
+export const expectNoUnexpectedConsoleErrors = (unexpectedErrors: unknown[][]) => {
+  try {
+    expect(unexpectedErrors).toEqual([]);
+  } finally {
+    jest.restoreAllMocks();
+  }
 };
 
 /** Replaces the global `ResizeObserver`, which jsdom lacks, with one that never reports a resize. */

@@ -4,22 +4,22 @@ const messages = defineMessages({
   groupAll: {
     id: 'competencies.progress.groupAll',
     defaultMessage: 'Complete all of the following',
-    description: 'Heading of a criteria group that requires every rule box to be met',
+    description: 'Line above a criteria group that requires every rule box to be met',
   },
   groupAny: {
     id: 'competencies.progress.groupAny',
     defaultMessage: 'Complete any of the following',
-    description: 'Heading of a criteria group that requires at least one rule box to be met',
+    description: 'Line above a criteria group that requires at least one rule box to be met',
   },
   groupAllWithRule: {
     id: 'competencies.progress.groupAllWithRule',
     defaultMessage: 'Complete all of the following {rule}',
-    description: 'Heading of an all-of group with its rule text, such as "at 80% or better"',
+    description: 'Line above an all-of group with its rule text, such as "at 80% or better"',
   },
   groupAnyWithRule: {
     id: 'competencies.progress.groupAnyWithRule',
     defaultMessage: 'Complete any of the following {rule}',
-    description: 'Heading of an any-of group with its rule text, such as "at 80% or better"',
+    description: 'Line above an any-of group with its rule text, such as "at 80% or better"',
   },
   ruleAtOrAbove: {
     id: 'competencies.progress.ruleAtOrAbove',
@@ -39,7 +39,7 @@ const messages = defineMessages({
   ruleOther: {
     id: 'competencies.progress.ruleOther',
     defaultMessage: 'Other requirements',
-    description: 'Heading of the subsections of a rule box whose scoring rule the page cannot describe',
+    description: 'Line above the subsections of a rule box whose scoring rule the page cannot describe',
   },
   separatorAnd: {
     id: 'competencies.progress.separatorAnd',

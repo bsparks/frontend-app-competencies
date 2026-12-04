@@ -16,9 +16,6 @@ const ITEM_BORDER_CLASSES = 'border-bottom border-light-400';
  */
 const SubsectionList = ({ ruleBox, isLast }: { ruleBox: RuleBox; isLast: boolean }) => {
   const intl = useIntl();
-  if (ruleBox.subsections.length === 0 && ruleBox.hiddenCount === 0) {
-    return null;
-  }
   return (
     // Paragon's `list-unstyled` sets `list-style: none`, so Safari with VoiceOver drops the list role without this.
     <ul role="list" className="list-unstyled pl-4 mb-1">
@@ -76,7 +73,7 @@ const GroupBlock = ({ group, isLastGroup }: { group: CriteriaGroup; isLastGroup:
 /**
  * Lists the requirement groups under one competency, with the separator ("And" or "Or") between
  * them. Each group shows what it requires, then its subsections, with a rule line for each rule
- * box when the group has several ("Other requirements" when the rule cannot be described). Renders no card or heading of its own.
+ * box when the group has several ("Other requirements" when the rule cannot be described).
  */
 const CriteriaGroupList = ({ tagGroups }: { tagGroups: TagGroups }) => {
   const intl = useIntl();
