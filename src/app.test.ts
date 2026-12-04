@@ -18,4 +18,8 @@ describe('competenciesApp', () => {
       }),
     ]);
   });
+
+  it('defaults the progress panel placement to replacement', () => {
+    expect(competenciesApp.defaultConfig).toEqual({ PROGRESS_PANEL_PLACEMENT: 'replacement' });
+  });
 });
