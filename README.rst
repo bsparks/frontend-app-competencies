@@ -28,8 +28,9 @@ tab of the Learning frontend app.
 The app adds two widgets to the Learning app's Progress tab: a competency
 progress panel at the top of the main column, above the course completion
 card, and a competency summary at the top of the right column, above the
-certificate status panel.  Both are placeholders for now, and both appear on
-every course's Progress tab.
+certificate status panel.  The main-column panel shows the course's competency
+criteria, grouped by taxonomy, and renders nothing for a course without them.
+The summary is still a placeholder, and appears on every course's Progress tab.
 
 This package is a `frontend-base`_ application: a library that plugs into
 the Open edX frontend shell rather than a standalone webpack-bundled MFE.
@@ -142,6 +143,11 @@ Open a course's Progress tab at
 Both widgets appear there.  Links from the LMS still point at port 2000, so
 change the port in the address bar after following one.
 
+The competency panel shows nothing until the LMS serves
+``/api/cbe/v1/courses/<course>/criteria/``, which
+`openedx-core PR 949 <https://github.com/openedx/openedx-core/pull/949>`__
+adds and which is not merged yet.
+
 While the repository is mounted, run its lint, tests, and build from the
 mounted path too, since that is where its dependencies resolve.
 
@@ -174,7 +180,8 @@ The layout follows the standard `frontend-base app layout`_:
 - ``src/app.ts`` - the app configuration imported by ``site.config.*.tsx``
 - ``src/constants.ts`` - the app's ``appId``, and the IDs of its widgets and
   of the Learning slots they go into
-- ``src/data/`` - hooks that read data the widgets need
+- ``src/data/`` - the LMS requests, the transforms that build the competency
+  cards, the response and card types, and the hooks the widgets use
 - ``src/index.ts`` - the package's public exports (this is a library)
 - ``src/slots.tsx`` - the slot operations the app applies to the shell
 - ``src/slots/`` - the slots this app offers to consumers
