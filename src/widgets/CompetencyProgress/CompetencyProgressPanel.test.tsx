@@ -1,7 +1,8 @@
 import MockAdapter from 'axios-mock-adapter';
 import { getAuthenticatedHttpClient, getSiteConfig, initializeMockApp } from '@openedx/frontend-base';
 import type { QueryClient } from '@tanstack/react-query';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
 
 import {
   bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
@@ -14,6 +15,7 @@ import renderWithProviders from '@src/tests/renderWithProviders';
 import CompetencyProgressPanel from './CompetencyProgressPanel';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
+const otherCourseId = 'course-v1:edX+DemoX+Other_Course';
 const usageKey = 'block-v1:edX+DemoX+Demo_Course+type@sequential+block@s1';
 
 const criterion = (id: number, tagId: number) => ({
@@ -52,10 +54,22 @@ describe('CompetencyProgressPanel', () => {
   let criteriaUrl: string;
   let outlineUrl: string;
   let unexpectedErrors: unknown[][];
+  let stopRecordingResizes: () => void;
 
   const renderPanel = (path = '/progress') => (
     renderWithProviders(<CompetencyProgressPanel courseId={courseId} />, path)
   );
+
+  // Records, for each window resize event, whether the first taxonomy heading was in the document at that moment.
+  const recordResizes = () => {
+    const resizes: { headingPresent: boolean }[] = [];
+    const onResize = () => {
+      resizes.push({ headingPresent: screen.queryByRole('heading', { level: 2, name: 'Workplace Skills' }) !== null });
+    };
+    window.addEventListener('resize', onResize);
+    stopRecordingResizes = () => window.removeEventListener('resize', onResize);
+    return resizes;
+  };
 
   const requestsTo = (url: string) => axiosMock.history.get.filter(request => request.url === url);
 
@@ -71,9 +85,11 @@ describe('CompetencyProgressPanel', () => {
     outlineUrl = `${getSiteConfig().lmsBaseUrl}/api/learning_sequences/v1/course_outline/${courseId}`;
     unexpectedErrors = collectUnexpectedConsoleErrors();
     stubResizeObserver();
+    stopRecordingResizes = () => {};
   });
 
   afterEach(() => {
+    stopRecordingResizes();
     axiosMock.restore();
     expectNoUnexpectedConsoleErrors(unexpectedErrors);
   });
@@ -186,5 +202,42 @@ describe('CompetencyProgressPanel', () => {
     await waitFor(() => expect(requestsTo(outlineUrl)).toHaveLength(1));
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('dispatches a window resize after the cards appear, so overlays below them re-position', async () => {
+    axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
+    axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
+    const resizes = recordResizes();
+
+    renderPanel();
+
+    await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
+    expect(resizes.some(resize => resize.headingPresent)).toBe(true);
+  });
+
+  it('dispatches a window resize after the cards go away', async () => {
+    const otherCriteriaUrl = `${getSiteConfig().lmsBaseUrl}/api/cbe/v1/courses/${otherCourseId}/criteria/`;
+    axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
+    axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
+    axiosMock.onGet(otherCriteriaUrl).reply(200, makeResponse({}));
+    const resizes = recordResizes();
+    const PanelWithCourseSwitch = () => {
+      const [id, setId] = useState(courseId);
+      return (
+        <>
+          <button type="button" onClick={() => setId(otherCourseId)}>Switch course</button>
+          <CompetencyProgressPanel courseId={id} />
+        </>
+      );
+    };
+
+    renderWithProviders(<PanelWithCourseSwitch />, '/progress');
+
+    await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
+    const resizesBeforeSwitch = resizes.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Switch course' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { level: 2, name: 'Workplace Skills' })).not.toBeInTheDocument());
+
+    expect(resizes.slice(resizesBeforeSwitch).some(resize => !resize.headingPresent)).toBe(true);
   });
 });

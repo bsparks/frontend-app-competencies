@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect } from 'react';
 
 import { useCompetencyCards } from '@src/data/apiHooks';
 
@@ -14,9 +14,17 @@ export interface CompetencyProgressPanelProps {
  *
  * Renders nothing until the criteria and the course outline have loaded, for a course
  * without criteria, when either request fails, and when the response yields no card.
+ *
+ * Whenever its content changes, it dispatches a window `resize` event. The host's always-open
+ * overlays below it, such as the Grades card's score labels, are positioned by Popper, which
+ * moves them only on a resize or a scroll.
  */
 const CompetencyProgressPanel = ({ courseId }: CompetencyProgressPanelProps) => {
   const { sections, isReady } = useCompetencyCards(courseId);
+
+  useEffect(() => {
+    window.dispatchEvent(new Event('resize'));
+  }, [sections]);
 
   if (!isReady) {
     return null;
