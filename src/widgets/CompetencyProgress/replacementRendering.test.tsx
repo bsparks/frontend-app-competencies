@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import MockAdapter from 'axios-mock-adapter';
 import {
   addAppConfigs, App, getAuthenticatedHttpClient, getSiteConfig, initializeMockApp, mergeSiteConfig, Slot,
   WidgetOperationTypes,
 } from '@openedx/frontend-base';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 
 import {
   placementAbove, placementReplacement, progressPanelPlacementConfigKey, progressTabCourseCompletionSlotId,
@@ -163,6 +164,37 @@ describe('CompetencyProgress placement rendered through the Progress tab slots',
       expect(loggingService.logError).toHaveBeenCalled();
       expect(unexpectedErrors.length).toBeGreaterThan(0);
       unexpectedErrors.length = 0;
+    });
+
+    it('recovers in another course after the layout crashed in the first', async () => {
+      const otherCourseId = 'course-v1:edX+DemoX+Other_Course';
+      const otherCriteriaUrl = criteriaUrl.replace(courseId, otherCourseId);
+      axiosMock.onGet(criteriaUrl).reply(200, {});
+      axiosMock.onGet(otherCriteriaUrl).reply(200, criteriaResponse);
+      axiosMock.onGet(outlineUrl.replace(courseId, otherCourseId))
+        .reply(200, { course_key: otherCourseId, outline });
+      let showOtherCourse = () => {};
+      const SwitchableSlot = () => {
+        const [currentCourseId, setCurrentCourseId] = useState(courseId);
+        showOtherCourse = () => setCurrentCourseId(otherCourseId);
+        return (
+          <Slot id={slotId} courseId={currentCourseId} enableProgressGraph>
+            <div data-testid="default-content" />
+          </Slot>
+        );
+      };
+
+      const { queryClient } = renderWithProviders(<SwitchableSlot />, '/progress');
+
+      expect(await screen.findByTestId('default-content')).toBeInTheDocument();
+      expect(unexpectedErrors.length).toBeGreaterThan(0);
+      unexpectedErrors.length = 0;
+
+      act(() => showOtherCourse());
+      await waitFor(() => expect(requestsTo(otherCriteriaUrl)).toHaveLength(1));
+      await waitUntilSettled(queryClient);
+
+      expect(screen.queryByTestId('default-content')).not.toBeInTheDocument();
     });
 
     describe.each(['loading', 'present', 'absent'])('while the criteria are %s', (criteriaState) => {

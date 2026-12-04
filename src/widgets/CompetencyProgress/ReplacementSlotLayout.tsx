@@ -4,8 +4,7 @@ import { useCompetencyCriteriaState } from '@src/data/apiHooks';
 
 const defaultContentWidgetId = 'defaultContent';
 
-const ReplacementWidgets = () => {
-  const courseId = useSlotContext().courseId as string;
+const ReplacementWidgets = ({ courseId }: { courseId: string }) => {
   const widgets = useWidgets();
   const criteriaState = useCompetencyCriteriaState(courseId);
 
@@ -21,12 +20,17 @@ const ReplacementWidgets = () => {
  * render in every state.
  *
  * Reads `courseId` from the slot's props. If the layout throws, it falls back to the slot's
- * default layout, which shows the stock card.
+ * default layout, which shows the stock card. The error boundary is keyed by course, so a crash
+ * stays in the course it happened in.
  */
-const ReplacementSlotLayout = () => (
-  <ErrorBoundary fallbackComponent={<DefaultSlotLayout />}>
-    <ReplacementWidgets />
-  </ErrorBoundary>
-);
+const ReplacementSlotLayout = () => {
+  const courseId = useSlotContext().courseId as string;
+
+  return (
+    <ErrorBoundary key={courseId} fallbackComponent={<DefaultSlotLayout />}>
+      <ReplacementWidgets courseId={courseId} />
+    </ErrorBoundary>
+  );
+};
 
 export default ReplacementSlotLayout;

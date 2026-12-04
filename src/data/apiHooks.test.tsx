@@ -287,6 +287,7 @@ describe('useCompetencyCriteriaState', () => {
     await act(() => queryClient.refetchQueries());
 
     expect(requestsTo(criteriaUrl)).toHaveLength(2);
+    expect(queryClient.getQueryState([appId, 'courseCriteria', courseId])?.status).toBe('error');
     expect(result.current).toBe('present');
   });
 
@@ -299,6 +300,7 @@ describe('useCompetencyCriteriaState', () => {
     await act(() => queryClient.refetchQueries());
 
     expect(requestsTo(criteriaUrl)).toHaveLength(2);
+    expect(queryClient.getQueryState([appId, 'courseCriteria', courseId])?.status).toBe('error');
     expect(result.current).toBe('absent');
   });
 

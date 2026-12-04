@@ -226,9 +226,9 @@ The app reads one setting.
     In a course without criteria, or when the criteria request fails, both
     cards show as usual.  In every course, both cards stay hidden until the
     criteria request succeeds or fails, so that they never appear and then
-    disappear.
-    If the course has criteria but the panel cannot be shown, for example
-    because the course outline fails to load, the cards' place stays empty.
+    disappear.  If the course has criteria but the panel cannot be shown,
+    for example because the course outline fails to load, the cards' place
+    stays empty.
 
   ``above``
     Both cards always show.  In a course with criteria, the panel appears
