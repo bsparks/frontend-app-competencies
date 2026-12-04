@@ -1,14 +1,19 @@
-import { ErrorBoundary, SlotOperation, WidgetOperationTypes } from '@openedx/frontend-base';
+import {
+  ErrorBoundary, LayoutOperationTypes, SlotOperation, WidgetOperationTypes,
+} from '@openedx/frontend-base';
 
 import {
   progressPanelWidgetId,
   progressSummaryWidgetId,
   progressTabCertificateStatusSidePanelSlotId,
   progressTabCourseCompletionSlotId,
+  progressTabCourseGradeSlotId,
 } from '@src/constants';
+import { isReplacementPlacement } from '@src/data/placement';
 
 import CompetencyProgressPanel, { CompetencyProgressPanelProps } from './CompetencyProgressPanel';
 import CompetencyProgressSummary, { CompetencyProgressSummaryProps } from './CompetencyProgressSummary';
+import ReplacementSlotLayout from './ReplacementSlotLayout';
 
 // frontend-base does not wrap widgets in an error boundary, so each widget
 // gets its own.  The fallback must be an element, not null: ErrorBoundary
@@ -39,6 +44,14 @@ const slots: SlotOperation[] = [
     op: WidgetOperationTypes.PREPEND,
     component: ContainedCompetencyProgressSummary,
   },
+  // In the default Replacement placement, the two main column slots leave out their stock card
+  // unless the course has no competency criteria.  The operators' "above" setting keeps it.
+  ...[progressTabCourseCompletionSlotId, progressTabCourseGradeSlotId].map((slotId): SlotOperation => ({
+    slotId,
+    op: LayoutOperationTypes.REPLACE,
+    component: ReplacementSlotLayout,
+    condition: { callback: isReplacementPlacement },
+  })),
 ];
 
 export default slots;
