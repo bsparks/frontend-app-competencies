@@ -226,9 +226,9 @@ The app reads one setting.
     In a course without criteria, or when the criteria request fails, both
     cards show as usual.  In every course, both cards stay hidden until the
     criteria request succeeds or fails, so that they never appear and then
-    disappear.  If the course has criteria but the panel cannot be shown,
-    for example because the course outline fails to load, the cards' place
-    stays empty.
+    disappear while the criteria load.  If the course has criteria but the
+    panel cannot be shown, for example because the course outline fails to
+    load, the cards' place stays empty.
 
   ``above``
     Both cards always show.  In a course with criteria, the panel appears
@@ -238,7 +238,7 @@ The app reads one setting.
   cards, and any certificate status message between them, are unchanged.
 
 To set it without Tutor, put it in the ``config`` of this app in the site
-config's ``apps``, or in ``commonAppConfig`` to set it for the whole site:
+config's ``apps``:
 
 .. code-block:: tsx
 
@@ -246,8 +246,6 @@ config's ``apps``, or in ``commonAppConfig`` to set it for the whole site:
       // ...
       { ...competenciesApp, config: { PROGRESS_PANEL_PLACEMENT: 'above' } },
     ],
-    // or, site-wide:
-    commonAppConfig: { PROGRESS_PANEL_PLACEMENT: 'above' },
 
 On a Tutor site, `openedx-core issue 828`_ plans a tutor-mfe setting that
 chooses the value.  That issue is open and the setting does not exist yet.
@@ -256,9 +254,13 @@ In ``replacement``, the app replaces the layout of two Learning slots,
 ``org.openedx.frontend.slot.learning.progressTabCourseCompletion.v1`` and
 ``org.openedx.frontend.slot.learning.progressTabCourseGrade.v1``.  A slot has
 one layout.  If another app also replaces the layout of either slot, the app
-listed later in ``apps`` wins.
+listed later in ``apps`` wins, which is the rule frontend-base intends for
+layout replacements (see `ADR 0011`_).  A site with another app that replaces
+the layout of either slot should use ``above``.
 
 .. _openedx-core issue 828: https://github.com/openedx/openedx-core/issues/828
+
+.. _ADR 0011: https://github.com/openedx/frontend-base/blob/main/docs/decisions/0011-no-slot-wrapping-operation.rst
 
 .. _ADR 0017: https://github.com/openedx/frontend-base/blob/main/docs/decisions/0017-bundled-app-config-defaults.rst
 

@@ -19,9 +19,9 @@ const ReplacementWidgets = ({ courseId }: { courseId: string }) => {
  * criteria request has failed, so it stays hidden while the criteria load. Other apps' widgets
  * render in every state.
  *
- * Reads `courseId` from the slot's props. If the layout throws, it falls back to the slot's
- * default layout, which shows the stock card. The error boundary is keyed by course, so a crash
- * stays in the course it happened in.
+ * Reads `courseId` from the slot's props. If the layout throws, it falls back to frontend-base's
+ * `DefaultSlotLayout`, which renders every widget of the slot, including the stock card. The
+ * error boundary is keyed by course, so a crash stays in the course it happened in.
  */
 const ReplacementSlotLayout = () => {
   const courseId = useSlotContext().courseId as string;
