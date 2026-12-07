@@ -37,13 +37,9 @@ export const shouldRetryQuery = (failureCount: number, error: Error): boolean =>
 /**
  * Retry policy for the criteria request: never retry a 4xx response, otherwise retry once.
  */
-export const shouldRetryCriteriaQuery = (failureCount: number, error: Error): boolean => {
-  const status = getResponseStatus(error);
-  if (status !== undefined && status >= 400 && status < 500) {
-    return false;
-  }
-  return failureCount < 1;
-};
+export const shouldRetryCriteriaQuery = (failureCount: number, error: Error): boolean => (
+  failureCount < 1 && shouldRetryQuery(failureCount, error)
+);
 
 /** Logs this app's failed queries on the shell's client, once per client. */
 export const useQueryErrorLogging = () => {
