@@ -8,6 +8,9 @@ import { useParams } from 'react-router-dom';
  * `progress/:targetUserId` route, which Learning does not publish as a
  * contract.  It is also undefined when staff masquerade ("View this course
  * as"), because the URL stays `/progress`.
+ *
+ * If Learning starts passing the learner's ID to the Progress tab slots as a
+ * prop, read that prop and delete this hook.
  */
 const useTargetUserId = (): string | undefined => useParams().targetUserId;
 
