@@ -89,89 +89,53 @@ bind-mount it as an npm workspace:
 Developing Against the Learning App
 -----------------------------------
 
-The widgets appear only inside the Learning app, so develop them in a local
-`frontend-app-learning`_ checkout that hosts this package as an npm
-workspace.  You need:
+The widgets appear only inside the Learning app.  To see them, host this
+package in a local `frontend-template-site`_ checkout, whose development
+site already includes the Learning app.  You also need a running Open edX
+backend.
 
-- Linux, or WSL2 on Windows.  The steps use ``sudo mount --bind``, which
-  macOS and Windows outside WSL2 do not have.
-- A running Open edX backend.
-- The version of Node specified in the ``.nvmrc`` file.
-- A Learning checkout of ``master`` from after its conversion to
-  ``frontend-base``.  The Progress tab slots these widgets use do not exist
-  on older branches.
-- No ``node_modules`` directory in this repository.  If you ran
-  ``npm install`` here, as `Standalone Development`_ does, delete
-  ``node_modules`` or use a fresh clone.  The package otherwise loads its own
-  copies of the dependencies it shares with Learning.  With a second copy of
-  ``react-router-dom``, the widgets cannot read the route.
+Follow the template site's `Local Development with Workspaces`_
+instructions to put this repository under its ``packages/`` directory.
+`How I do frontend-base development`_ describes the same workflow in more
+detail.
 
-The steps below overwrite the Learning checkout's ``site.config.dev.tsx``
-and change its ``package-lock.json``.  Keep both changes out of any Learning
-commit.  The end of this section says how to undo them.
+Then add this app to the template site's ``site.config.dev.tsx``:
 
-From the root of the Learning checkout, bind-mount this repository as a
-workspace package and install:
+.. code-block:: typescript
 
-.. code-block:: sh
+    import { competenciesApp } from '@openedx/frontend-app-competencies';
 
-    mkdir -p packages/frontend-app-competencies
-    sudo mount --bind /path/to/frontend-app-competencies packages/frontend-app-competencies
-    cp packages/frontend-app-competencies/example.site.config.dev.tsx site.config.dev.tsx
-    npm install
+    const siteConfig: SiteConfig = {
+      // ...
+      apps: [
+        // ...
+        learningApp,
+        competenciesApp,
+      ],
+    };
 
-Use a bind mount, not a symlink.  Node resolves a symlink to its real path,
-and the package then fails to find the dependencies hoisted into the Learning
-checkout's ``node_modules``.  Do not run ``npm install`` inside this
-repository while it is mounted, for the same reason it must have no
-``node_modules`` to begin with.
+Start the site with ``npm run dev:packages``, from the root of the template
+site.  It builds this package, rebuilds it when it changes, and serves the
+site.
 
-``example.site.config.dev.tsx`` is Learning's own development site config
-with ``competenciesApp`` added to its ``apps``, served on port 1994 so that
-it does not collide with a Learning app that Tutor is already serving on
-port 2000.
-
-The Learning site imports this package's compiled output, so build it and
-keep it rebuilding in one terminal, from the mounted path:
-
-.. code-block:: sh
-
-    cd packages/frontend-app-competencies
-    npm run watch:build
-
-Wait for the first build to finish, then start the Learning dev server in
-another terminal, from the root of the Learning checkout:
-
-.. code-block:: sh
-
-    PORT=1994 PUBLIC_PATH=/learning npx openedx dev
-
-Run this command rather than ``npm run dev`` or ``npm run dev:packages``,
-which always serve on port 2000.  The port must match the ``baseUrl`` in the
-site config.
-
-Log in to the LMS at ``http://local.openedx.io:8000``, then open a course's
-Progress tab at
-``http://apps.local.openedx.io:1994/learning/course/<course id>/progress``.
-Both widgets appear there.  The course ID is the part of a course's address
-in the LMS that starts with ``course-v1:``.  Links from the LMS still point
-at port 2000, so change the port in the address bar after following one.
+Log in to the LMS, then open a course's Progress tab at
+``<site base URL>/learning/course/<course id>/progress``.  Both widgets
+appear there.  The site's base URL is the ``baseUrl`` in the template site's
+``site.config.dev.tsx``.  The course ID is the part of a course's address in
+the LMS that starts with ``course-v1:``.
 
 To see what course staff see when they view a learner's progress, log in as
 a user with staff access to the course and add the learner's user ID to the
 address: ``.../progress/<user id>``.  Both widgets then also show a
-``Learner:`` line with that ID.  To find a user ID, go to the LMS's
-Django admin at ``http://local.openedx.io:8000/admin/auth/user/`` and open
-the user.  The number in the address of the user's page is the ID.
+``Learner:`` line with that ID.  This needs a version of the Learning app
+that passes ``targetUserId`` to the two slots.  With an older version, the
+line does not appear.  To find a user ID, go to the ``/admin/auth/user/``
+page of the LMS's Django admin and open the user.  The number in the address
+of the user's page is the ID.
 
-While the repository is mounted, run its lint, tests, and build from the
-mounted path too, since that is where its dependencies resolve.
-
-When you are done, undo the changes to the Learning checkout with
-``git checkout site.config.dev.tsx package-lock.json``, and unmount this
-repository with ``sudo umount packages/frontend-app-competencies``.
-
-.. _frontend-app-learning: https://github.com/openedx/frontend-app-learning
+.. _frontend-template-site: https://github.com/openedx/frontend-template-site
+.. _Local Development with Workspaces: https://github.com/openedx/frontend-template-site#local-development-with-workspaces
+.. _How I do frontend-base development: https://discuss.openedx.org/t/how-i-do-frontend-base-development/19501
 
 Building and Testing
 --------------------
