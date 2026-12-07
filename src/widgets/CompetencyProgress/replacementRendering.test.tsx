@@ -4,7 +4,7 @@ import {
   addAppConfigs, App, getAuthenticatedHttpClient, getSiteConfig, initializeMockApp, mergeSiteConfig, Slot,
   WidgetOperationTypes,
 } from '@openedx/frontend-base';
-import { QueryClient } from '@tanstack/react-query';
+import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 
 import {
@@ -104,6 +104,7 @@ describe('CompetencyProgress placement rendered through the Progress tab slots',
   });
 
   afterEach(() => {
+    onlineManager.setOnline(true);
     axiosMock.restore();
     expectNoUnexpectedConsoleErrors(unexpectedErrors);
   });
@@ -154,6 +155,46 @@ describe('CompetencyProgress placement rendered through the Progress tab slots',
       expect(await screen.findByTestId('default-content')).toBeInTheDocument();
     });
 
+    it('keeps the stock card while a failed request is refetched on reconnect', async () => {
+      axiosMock.onGet(criteriaUrl).reply(404);
+      renderSlot(slotId);
+      expect(await screen.findByTestId('default-content')).toBeInTheDocument();
+
+      const releaseCriteria = holdCriteriaReply(200, makeResponse({}));
+      act(() => {
+        onlineManager.setOnline(false);
+        onlineManager.setOnline(true);
+      });
+      await waitFor(() => expect(requestsTo(criteriaUrl)).toHaveLength(2));
+      // The query client hands its updates to React on a timer, so wait a tick for them.
+      await act(() => new Promise(resolve => setTimeout(resolve, 10)));
+
+      expect(requestsTo(criteriaUrl)).toHaveLength(2);
+      expect(screen.getByTestId('default-content')).toBeInTheDocument();
+
+      releaseCriteria();
+      await act(async () => {});
+    });
+
+    it('keeps the stock card while a failed request is refetched by an invalidation', async () => {
+      axiosMock.onGet(criteriaUrl).reply(404);
+      const { queryClient } = renderSlot(slotId);
+      expect(await screen.findByTestId('default-content')).toBeInTheDocument();
+
+      const releaseCriteria = holdCriteriaReply(404, {});
+      act(() => {
+        queryClient.invalidateQueries();
+      });
+      // The query client hands updates to React on a timer, so wait a tick for them.
+      await act(() => new Promise(resolve => setTimeout(resolve, 10)));
+
+      expect(requestsTo(criteriaUrl)).toHaveLength(2);
+      expect(screen.getByTestId('default-content')).toBeInTheDocument();
+
+      releaseCriteria();
+      await act(() => new Promise(resolve => setTimeout(resolve, 10)));
+    });
+
     it('shows the stock card when the criteria response has no criteria array', async () => {
       axiosMock.onGet(criteriaUrl).reply(200, {});
 
@@ -161,7 +202,10 @@ describe('CompetencyProgress placement rendered through the Progress tab slots',
 
       expect(await screen.findByTestId('default-content')).toBeInTheDocument();
       // The layout throws on the malformed data, and so does the panel in the completion slot.
-      expect(loggingService.logError).toHaveBeenCalled();
+      expect(loggingService.logError).toHaveBeenCalledWith(
+        expect.objectContaining({ message: "Cannot read properties of undefined (reading 'length')" }),
+        expect.anything(),
+      );
       expect(unexpectedErrors.length).toBeGreaterThan(0);
       unexpectedErrors.length = 0;
     });
@@ -253,9 +297,43 @@ describe('CompetencyProgress placement rendered through the Progress tab slots',
         expectBefore(await panelHeading(), screen.getByTestId('default-content'));
       }
     });
+
+    it('keeps the stock card below the panel when the placement is above and the criteria request fails', async () => {
+      configure(placementAbove);
+      axiosMock.onGet(criteriaUrl).reply(404);
+
+      const { queryClient } = renderSlot(slotId);
+
+      expect(screen.getByTestId('default-content')).toBeInTheDocument();
+      // Only the completion slot has a panel that requests the criteria when the placement is above.
+      if (isCompletionSlot) {
+        await waitFor(() => expect(requestsTo(criteriaUrl)).toHaveLength(1));
+      }
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      await act(async () => {});
+      expect(screen.getByTestId('default-content')).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+    });
   });
 
   describe('in the completion slot', () => {
+    it('renders nothing and no error page when the progress graph is off in a course without criteria', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, makeResponse({}));
+
+      const { container, queryClient } = renderWithProviders(
+        <Slot id={progressTabCourseCompletionSlotId} courseId={courseId} enableProgressGraph={false}>
+          {false}
+        </Slot>,
+        '/progress',
+      );
+
+      await waitFor(() => expect(requestsTo(criteriaUrl)).toHaveLength(1));
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      await act(async () => {});
+      expect(container.firstElementChild).toBeNull();
+      expect(screen.queryByTestId('error-page')).not.toBeInTheDocument();
+    });
+
     it('shows the panel and no stock card', async () => {
       axiosMock.onGet(criteriaUrl).reply(200, criteriaResponse);
       replyWithOutline();

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import MockAdapter from 'axios-mock-adapter';
 import { getAuthenticatedHttpClient, getSiteConfig, initializeMockApp } from '@openedx/frontend-base';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { appId } from '@src/constants';
@@ -229,6 +229,7 @@ describe('useCompetencyCriteriaState', () => {
   });
 
   afterEach(() => {
+    onlineManager.setOnline(true);
     axiosMock.restore();
     queryClient.clear();
   });
@@ -241,14 +242,6 @@ describe('useCompetencyCriteriaState', () => {
     const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
 
     expect(result.current).toBe('loading');
-    await waitFor(() => expect(result.current).toBe('present'));
-  });
-
-  it('is present when the response has a criterion', async () => {
-    axiosMock.onGet(criteriaUrl).reply(200, criteriaBody);
-
-    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
-
     await waitFor(() => expect(result.current).toBe('present'));
   });
 
@@ -269,39 +262,107 @@ describe('useCompetencyCriteriaState', () => {
     expect(requestsTo(criteriaUrl)).toHaveLength(1);
   });
 
+  const flushTimers = () => act(() => new Promise(resolve => setTimeout(resolve, 0)));
+  const reconnect = () => act(() => {
+    onlineManager.setOnline(false);
+    onlineManager.setOnline(true);
+  });
+
+  it('stays absent while a failed request is refetched on reconnect', async () => {
+    axiosMock.onGet(criteriaUrl).reply(404);
+    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+    await waitFor(() => expect(result.current).toBe('absent'));
+
+    let release = () => {};
+    axiosMock.onGet(criteriaUrl).reply(() => new Promise(resolve => {
+      release = () => resolve([404, {}]);
+    }));
+    reconnect();
+    await waitFor(() => expect(requestsTo(criteriaUrl)).toHaveLength(2));
+    await flushTimers();
+
+    expect(requestsTo(criteriaUrl)).toHaveLength(2);
+    expect(result.current).toBe('absent');
+
+    release();
+    await flushTimers();
+  });
+
+  it('is absent from the first render when remounted after a failed request', async () => {
+    axiosMock.onGet(criteriaUrl).reply(404);
+    const first = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+    await waitFor(() => expect(first.result.current).toBe('absent'));
+    first.unmount();
+
+    const states: string[] = [];
+    renderHook(() => {
+      const state = useCompetencyCriteriaState(courseId);
+      states.push(state);
+      return state;
+    }, { wrapper });
+    await flushTimers();
+
+    expect(states[0]).toBe('absent');
+  });
+
+  it('becomes present when a later request returns criteria after a failure', async () => {
+    axiosMock.onGet(criteriaUrl).reply(404);
+    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+    await waitFor(() => expect(result.current).toBe('absent'));
+
+    axiosMock.onGet(criteriaUrl).reply(200, criteriaBody);
+    reconnect();
+
+    await waitFor(() => expect(result.current).toBe('present'));
+  });
+
+  it('stays absent while a failed request is refetched by an invalidation', async () => {
+    axiosMock.onGet(criteriaUrl).reply(404);
+    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+    await waitFor(() => expect(result.current).toBe('absent'));
+
+    let release = () => {};
+    axiosMock.onGet(criteriaUrl).reply(() => new Promise(resolve => {
+      release = () => resolve([404, {}]);
+    }));
+    act(() => {
+      queryClient.invalidateQueries();
+    });
+    await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+
+    expect(requestsTo(criteriaUrl)).toHaveLength(2);
+    expect(result.current).toBe('absent');
+
+    release();
+    await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+  });
+
   it('is absent after a 500, with two requests in total', async () => {
+    queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
     axiosMock.onGet(criteriaUrl).reply(500);
 
     const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
 
-    await waitFor(() => expect(result.current).toBe('absent'), { timeout: 3000 });
-    expect(requestsTo(criteriaUrl)).toHaveLength(2);
-  });
-
-  it('stays present when a background refetch fails', async () => {
-    axiosMock.onGet(criteriaUrl).reply(200, criteriaBody);
-    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
-    await waitFor(() => expect(result.current).toBe('present'));
-
-    axiosMock.onGet(criteriaUrl).reply(404);
-    await act(() => queryClient.refetchQueries());
-
-    expect(requestsTo(criteriaUrl)).toHaveLength(2);
-    expect(queryClient.getQueryState([appId, 'courseCriteria', courseId])?.status).toBe('error');
-    expect(result.current).toBe('present');
-  });
-
-  it('stays absent when cached empty criteria fail to refetch', async () => {
-    axiosMock.onGet(criteriaUrl).reply(200, makeResponse({}));
-    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
     await waitFor(() => expect(result.current).toBe('absent'));
+    expect(requestsTo(criteriaUrl)).toHaveLength(2);
+  });
+
+  it.each([
+    ['present', criteriaBody],
+    ['absent', makeResponse({})],
+  ] as const)('stays %s when the cached criteria fail to refetch', async (state, body) => {
+    axiosMock.onGet(criteriaUrl).reply(200, body);
+    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+    await waitFor(() => expect(result.current).toBe(state));
 
     axiosMock.onGet(criteriaUrl).reply(404);
     await act(() => queryClient.refetchQueries());
+    // The query client hands updates to React on a timer, so wait a tick for them.
+    await act(() => new Promise(resolve => setTimeout(resolve, 0)));
 
     expect(requestsTo(criteriaUrl)).toHaveLength(2);
     expect(queryClient.getQueryState([appId, 'courseCriteria', courseId])?.status).toBe('error');
-    expect(result.current).toBe('absent');
+    expect(result.current).toBe(state);
   });
 
   it('adds no request to the one the panel makes', async () => {
