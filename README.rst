@@ -200,11 +200,9 @@ The layout follows the standard `frontend-base app layout`_:
 - ``src/app.ts`` - the app configuration imported by ``site.config.*.tsx``
 - ``src/constants.ts`` - the app's ``appId``, and the IDs of its widgets and
   of the Learning slots they go into
-- ``src/data/`` - hooks that read data the widgets need
 - ``src/index.ts`` - the package's public exports (this is a library)
 - ``src/slots.tsx`` - the slot operations the app applies to the shell
 - ``src/slots/`` - the slots this app offers to consumers
-- ``src/tests/`` - helpers shared by the tests; not published
 - ``src/widgets/`` - the widgets this app inserts into slots
 - ``src/widgets/CompetencyProgress/`` - the two Progress tab widgets and their
   slot operations
