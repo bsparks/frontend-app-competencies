@@ -2,7 +2,7 @@ import MockAdapter from 'axios-mock-adapter';
 import {
   getAuthenticatedHttpClient, getSiteConfig, initializeMockApp, mergeSiteConfig, Slot,
 } from '@openedx/frontend-base';
-import { screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 
 import { progressTabCertificateStatusSidePanelSlotId, progressTabCourseCompletionSlotId } from '@src/constants';
 import {
@@ -12,7 +12,6 @@ import { competenciesApp } from '@src/index';
 import {
   collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors, stubResizeObserver,
 } from '@src/tests/libraryTestNoise';
-import renderAtProgressRoute from '@src/tests/renderAtProgressRoute';
 import renderWithProviders from '@src/tests/renderWithProviders';
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
@@ -65,7 +64,6 @@ describe('CompetencyProgress widgets rendered through their slots', () => {
       <Slot id={progressTabCourseCompletionSlotId} courseId={courseId} enableProgressGraph>
         <div data-testid="default-content" />
       </Slot>,
-      '/progress',
     );
 
     const heading = await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
@@ -73,11 +71,10 @@ describe('CompetencyProgress widgets rendered through their slots', () => {
   });
 
   it('puts the summary before the default content of the side panel slot', () => {
-    renderAtProgressRoute(
+    render(
       <Slot id={progressTabCertificateStatusSidePanelSlotId} courseId={courseId}>
         <div data-testid="default-content" />
       </Slot>,
-      '/progress',
     );
 
     const defaultContent = screen.getByTestId('default-content');
@@ -91,7 +88,6 @@ describe('CompetencyProgress widgets rendered through their slots', () => {
 
     renderWithProviders(
       <Slot id={progressTabCourseCompletionSlotId} courseId={courseId} enableProgressGraph={false} />,
-      '/progress',
     );
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' })).toBeInTheDocument();
@@ -104,7 +100,6 @@ describe('CompetencyProgress widgets rendered through their slots', () => {
       <Slot id={progressTabCourseCompletionSlotId} courseId={courseId} enableProgressGraph>
         <div data-testid="default-content" />
       </Slot>,
-      '/progress',
     );
 
     await waitFor(() => expect(requestsTo(criteriaUrl)).toHaveLength(1));
@@ -121,7 +116,6 @@ describe('CompetencyProgress widgets rendered through their slots', () => {
       <Slot id={progressTabCourseCompletionSlotId} courseId={courseId} enableProgressGraph>
         <div data-testid="default-content" />
       </Slot>,
-      '/progress',
     );
 
     await waitFor(() => expect(requestsTo(criteriaUrl)).toHaveLength(1));
@@ -131,10 +125,9 @@ describe('CompetencyProgress widgets rendered through their slots', () => {
     expect(container.firstElementChild).toBe(screen.getByTestId('default-content'));
   });
 
-  it('names the learner in a widget rendered by the slot on the staff route', () => {
-    renderAtProgressRoute(
-      <Slot id={progressTabCertificateStatusSidePanelSlotId} courseId={courseId} />,
-      '/progress/42',
+  it('names the learner in a widget rendered by the slot when the slot passes a learner', () => {
+    render(
+      <Slot id={progressTabCertificateStatusSidePanelSlotId} courseId={courseId} targetUserId="42" />,
     );
 
     expect(screen.getByText('Learner: 42')).toBeInTheDocument();

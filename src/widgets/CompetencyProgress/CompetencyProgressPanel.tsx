@@ -10,8 +10,6 @@ export interface CompetencyProgressPanelProps {
 
 /**
  * `courseId` is a prop the Learning app passes to every widget in the slot.
- * The learner's ID is not a slot prop: `useTargetUserId` reads it from
- * Learning's route.
  */
 const CompetencyProgressPanel = ({ courseId }: CompetencyProgressPanelProps) => {
   const { sections, isReady } = useCompetencyCards(courseId);
