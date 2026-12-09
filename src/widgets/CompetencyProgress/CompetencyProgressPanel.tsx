@@ -9,15 +9,7 @@ export interface CompetencyProgressPanelProps {
 }
 
 /**
- * The competency criteria panel in the main column of the Progress tab: for each taxonomy
- * of the course, a level 2 heading with its name followed by that taxonomy's cards.
- *
- * Renders nothing until the criteria and the course outline have loaded, for a course
- * without criteria, when either request fails, and when the response yields no card.
- *
- * Whenever its content changes, it dispatches a window `resize` event. The host's always-open
- * overlays below it, such as the Grades card's score labels, are positioned by Popper, which
- * moves them only on a resize or a scroll.
+ * `courseId` is a prop the Learning app passes to every widget in the slot.
  */
 const CompetencyProgressPanel = ({ courseId }: CompetencyProgressPanelProps) => {
   const { sections, isReady } = useCompetencyCards(courseId);

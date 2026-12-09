@@ -83,11 +83,10 @@ describe('CompetencyProgress placement rendered through the Progress tab slots',
   // Requests that fail retry at once, so a failure settles without waiting out the backoff.
   const makeFastRetryClient = () => new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
 
-  const renderSlot = (slotId: string, path = '/progress', queryClient?: QueryClient) => renderWithProviders(
+  const renderSlot = (slotId: string, queryClient?: QueryClient) => renderWithProviders(
     <Slot id={slotId} courseId={courseId} enableProgressGraph>
       <div data-testid="default-content" />
     </Slot>,
-    path,
     queryClient,
   );
 
@@ -150,7 +149,7 @@ describe('CompetencyProgress placement rendered through the Progress tab slots',
         axiosMock.onGet(criteriaUrl).reply(failure as number);
       }
 
-      renderSlot(slotId, '/progress', makeFastRetryClient());
+      renderSlot(slotId, makeFastRetryClient());
 
       expect(await screen.findByTestId('default-content')).toBeInTheDocument();
     });
@@ -228,7 +227,7 @@ describe('CompetencyProgress placement rendered through the Progress tab slots',
         );
       };
 
-      const { queryClient } = renderWithProviders(<SwitchableSlot />, '/progress');
+      const { queryClient } = renderWithProviders(<SwitchableSlot />);
 
       expect(await screen.findByTestId('default-content')).toBeInTheDocument();
       expect(unexpectedErrors.length).toBeGreaterThan(0);
@@ -270,11 +269,15 @@ describe('CompetencyProgress placement rendered through the Progress tab slots',
       });
     });
 
-    it('decides the same way on the staff route', async () => {
+    it('decides the same way when staff view a learner', async () => {
       axiosMock.onGet(criteriaUrl).reply(200, criteriaResponse);
       replyWithOutline();
 
-      const { queryClient } = renderSlot(slotId, '/progress/42');
+      const { queryClient } = renderWithProviders(
+        <Slot id={slotId} courseId={courseId} targetUserId="42" enableProgressGraph>
+          <div data-testid="default-content" />
+        </Slot>,
+      );
 
       await waitUntilSettled(queryClient);
       expect(screen.queryByTestId('default-content')).not.toBeInTheDocument();
@@ -324,7 +327,6 @@ describe('CompetencyProgress placement rendered through the Progress tab slots',
         <Slot id={progressTabCourseCompletionSlotId} courseId={courseId} enableProgressGraph={false}>
           {false}
         </Slot>,
-        '/progress',
       );
 
       await waitFor(() => expect(requestsTo(criteriaUrl)).toHaveLength(1));
@@ -348,7 +350,7 @@ describe('CompetencyProgress placement rendered through the Progress tab slots',
       axiosMock.onGet(criteriaUrl).reply(200, criteriaResponse);
       axiosMock.onGet(outlineUrl).reply(500);
 
-      const { queryClient } = renderSlot(progressTabCourseCompletionSlotId, '/progress', makeFastRetryClient());
+      const { queryClient } = renderSlot(progressTabCourseCompletionSlotId, makeFastRetryClient());
 
       await waitFor(() => expect(loggingService.logError).toHaveBeenCalled());
       await waitFor(() => expect(queryClient.isFetching()).toBe(0));
@@ -364,7 +366,6 @@ describe('CompetencyProgress placement rendered through the Progress tab slots',
         <Slot id={progressTabCourseCompletionSlotId} courseId={courseId} enableProgressGraph={false}>
           {false}
         </Slot>,
-        '/progress',
       );
 
       expect(await panelHeading()).toBeInTheDocument();

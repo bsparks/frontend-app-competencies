@@ -56,9 +56,7 @@ describe('CompetencyProgressPanel', () => {
   let unexpectedErrors: unknown[][];
   let stopRecordingResizes: () => void;
 
-  const renderPanel = (path = '/progress') => (
-    renderWithProviders(<CompetencyProgressPanel courseId={courseId} />, path)
-  );
+  const renderPanel = () => renderWithProviders(<CompetencyProgressPanel courseId={courseId} />);
 
   // Records, for each window resize event, whether the first taxonomy heading was in the document at that moment.
   const recordResizes = () => {
@@ -125,15 +123,6 @@ describe('CompetencyProgressPanel', () => {
     expect(follows(accounting, ledgers)).toBe(true);
     expect(follows(ledgers, workplace)).toBe(true);
     expect(follows(workplace, communication)).toBe(true);
-  });
-
-  it('renders the same on the staff route', async () => {
-    axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
-    axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
-
-    renderPanel('/progress/42');
-
-    expect(await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' })).toBeInTheDocument();
   });
 
   it('still shows the panel when the outline lists none of the criteria subsections', async () => {
@@ -231,7 +220,7 @@ describe('CompetencyProgressPanel', () => {
       );
     };
 
-    renderWithProviders(<PanelWithCourseSwitch />, '/progress');
+    renderWithProviders(<PanelWithCourseSwitch />);
 
     await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
     const resizesBeforeSwitch = resizes.length;

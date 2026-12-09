@@ -1,9 +1,8 @@
 import { ComponentType } from 'react';
 import { initializeMockApp } from '@openedx/frontend-base';
-import { screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 
 import { progressPanelWidgetId, progressSummaryWidgetId } from '@src/constants';
-import renderAtProgressRoute from '@src/tests/renderAtProgressRoute';
 
 import slots from './slots';
 
@@ -39,12 +38,11 @@ describe('CompetencyProgress slot operations', () => {
     const Panel = registeredComponent(progressPanelWidgetId);
     const Summary = registeredComponent(progressSummaryWidgetId);
 
-    renderAtProgressRoute(
+    render(
       <>
         <div data-testid="panel-wrapper"><Panel courseId={courseId} /></div>
         <div data-testid="summary-wrapper"><Summary courseId={courseId} /></div>
       </>,
-      '/progress',
     );
 
     expect(screen.getByTestId('panel-wrapper')).toBeEmptyDOMElement();
@@ -54,7 +52,7 @@ describe('CompetencyProgress slot operations', () => {
   it('logs the error a widget throws', () => {
     const Panel = registeredComponent(progressPanelWidgetId);
 
-    renderAtProgressRoute(<Panel courseId={courseId} />, '/progress');
+    render(<Panel courseId={courseId} />);
 
     expect(loggingService.logError).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'panel failed to render' }),
