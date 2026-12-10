@@ -5,7 +5,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 
 import {
-  bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
+  bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeProgress, makeResponse, makeStatuses,
 } from '@src/tests/competencyFixtures';
 import {
   collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors, stubResizeObserver,
@@ -53,10 +53,14 @@ describe('CompetencyProgressPanel', () => {
   let axiosMock: MockAdapter;
   let criteriaUrl: string;
   let outlineUrl: string;
+  let statusesUrl: string;
+  let progressUrl: string;
   let unexpectedErrors: unknown[][];
   let stopRecordingResizes: () => void;
 
-  const renderPanel = () => renderWithProviders(<CompetencyProgressPanel courseId={courseId} />);
+  const renderPanel = (targetUserId?: string) => renderWithProviders(
+    <CompetencyProgressPanel courseId={courseId} targetUserId={targetUserId} />,
+  );
 
   // Records, for each window resize event, whether the first taxonomy heading was in the document at that moment.
   const recordResizes = () => {
@@ -81,6 +85,8 @@ describe('CompetencyProgressPanel', () => {
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     criteriaUrl = `${getSiteConfig().lmsBaseUrl}/api/cbe/v1/courses/${courseId}/criteria/`;
     outlineUrl = `${getSiteConfig().lmsBaseUrl}/api/learning_sequences/v1/course_outline/${courseId}`;
+    statusesUrl = `${getSiteConfig().lmsBaseUrl}/api/cbe/v1/courses/${courseId}/competency-statuses/`;
+    progressUrl = `${getSiteConfig().lmsBaseUrl}/api/course_home/v1/progress/${courseId}`;
     unexpectedErrors = collectUnexpectedConsoleErrors();
     stubResizeObserver();
     stopRecordingResizes = () => {};
@@ -228,5 +234,78 @@ describe('CompetencyProgressPanel', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { level: 2, name: 'Workplace Skills' })).not.toBeInTheDocument());
 
     expect(resizes.slice(resizesBeforeSwitch).some(resize => !resize.headingPresent)).toBe(true);
+  });
+
+  describe('status ovals', () => {
+    const progress = makeProgress([{ block_key: usageKey, percent_graded: 0.95 }]);
+
+    it('shows the cards and row titles without any oval while the statuses are unanswered', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
+      axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
+      axiosMock.onGet(statusesUrl).reply(() => new Promise(() => {}));
+      axiosMock.onGet(progressUrl).reply(200, progress);
+
+      renderPanel();
+
+      await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
+      expect(screen.getAllByText('Quiz A')).toHaveLength(4);
+      expect(screen.queryByText('Available')).not.toBeInTheDocument();
+    });
+
+    it('shows an oval on every named row once the statuses arrive', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
+      axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
+      axiosMock.onGet(statusesUrl).reply(200, makeStatuses({ 1: 'Demonstrated' }));
+      axiosMock.onGet(progressUrl).reply(200, progress);
+
+      renderPanel();
+
+      await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
+      await waitFor(() => expect(screen.getAllByText('Available')).toHaveLength(3));
+      const rows = screen.getAllByRole('listitem');
+      expect(rows).toHaveLength(4);
+      expect(rows.filter(row => /Quiz A.*Demonstrated.*95%/.test(row.textContent ?? ''))).toHaveLength(1);
+    });
+
+    it('shows the cards and no oval text, and no alert, when the statuses request fails', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
+      axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
+      axiosMock.onGet(statusesUrl).reply(404);
+      axiosMock.onGet(progressUrl).reply(200, progress);
+
+      const { queryClient } = renderPanel();
+
+      await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
+      await waitFor(() => expect(requestsTo(statusesUrl)).toHaveLength(1));
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      expect(screen.getAllByText('Quiz A')).toHaveLength(4);
+      ['Available', 'Demonstrated', 'Partially Attempted', 'Not Demonstrated'].forEach(
+        text => expect(screen.queryByText(text)).not.toBeInTheDocument(),
+      );
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('requests the statuses of the learner named by targetUserId', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
+      axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
+      axiosMock.onGet(`${statusesUrl}?learner_id=42`).reply(200, makeStatuses({ 1: 'Demonstrated' }));
+      axiosMock.onGet(`${progressUrl}/42`).reply(200, progress);
+
+      renderPanel('42');
+
+      await waitFor(() => expect(screen.getAllByText('Available')).toHaveLength(3));
+      expect(requestsTo(`${statusesUrl}?learner_id=42`)).toHaveLength(1);
+    });
+
+    it('makes no statuses or progress request for a course without criteria', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, makeResponse({}));
+
+      const { container, queryClient } = renderPanel();
+
+      await settle(queryClient);
+      expect(container).toBeEmptyDOMElement();
+      expect(requestsTo(statusesUrl)).toHaveLength(0);
+      expect(requestsTo(progressUrl)).toHaveLength(0);
+    });
   });
 });

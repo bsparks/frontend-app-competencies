@@ -1,7 +1,7 @@
 import MockAdapter from 'axios-mock-adapter';
 import { getAuthenticatedHttpClient, getSiteConfig, initializeMockApp } from '@openedx/frontend-base';
 
-import { getCourseCompetencyCriteria, getCourseOutline } from './api';
+import { getCompetencyStatuses, getCourseCompetencyCriteria, getCourseOutline, getProgressScores } from './api';
 
 describe('competency data requests', () => {
   const courseId = 'course-v1:Org1+Python100+Fall2026';
@@ -51,5 +51,48 @@ describe('competency data requests', () => {
     expect(result).toEqual(outline);
     expect(result.sequences[sequenceKey]).toEqual({ title: 'Sequence 1' });
     expect(axiosMock.history.get[0].url).toBe(url);
+  });
+
+  describe.each([undefined, '42'])('with targetUserId %s', (targetUserId) => {
+    it('requests the competency statuses and returns the body unchanged', async () => {
+      const url = `${getSiteConfig().lmsBaseUrl}/api/cbe/v1/courses/${courseId}/competency-statuses/`
+        + `${targetUserId ? `?learner_id=${targetUserId}` : ''}`;
+      const body = {
+        student_competency_statuses: [],
+        student_competency_criteria_statuses: [{ criterion_id: 1, status: 'Demonstrated' }],
+      };
+      axiosMock.onGet(url).reply(200, body);
+
+      const result = await getCompetencyStatuses(courseId, targetUserId);
+
+      expect(result).toEqual(body);
+      expect(axiosMock.history.get).toHaveLength(1);
+      expect(axiosMock.history.get[0].url).toBe(url);
+    });
+
+    it('requests the progress scores and returns the body unchanged', async () => {
+      const url = `${getSiteConfig().lmsBaseUrl}/api/course_home/v1/progress/${courseId}`
+        + `${targetUserId ? `/${targetUserId}` : ''}`;
+      const body = { section_scores: [{ subsections: [{ block_key: 'b', percent_graded: 0.5, show_grades: true, show_correctness: 'always' }] }] };
+      axiosMock.onGet(url).reply(200, body);
+
+      const result = await getProgressScores(courseId, targetUserId);
+
+      expect(result).toEqual(body);
+      expect(axiosMock.history.get).toHaveLength(1);
+      expect(axiosMock.history.get[0].url).toBe(url);
+    });
+  });
+
+  it('encodes the learner id in the competency statuses query', async () => {
+    axiosMock.onGet().reply(200, {});
+    await getCompetencyStatuses(courseId, '4 2/x');
+    expect(axiosMock.history.get[0].url).toContain('learner_id=4%202%2Fx');
+  });
+
+  it('encodes the learner id in the progress scores path', async () => {
+    axiosMock.onGet().reply(200, {});
+    await getProgressScores(courseId, '4 2/x');
+    expect(axiosMock.history.get[0].url).toMatch(/\/4%202%2Fx$/);
   });
 });

@@ -61,6 +61,36 @@ const messages = defineMessages({
     defaultMessage: 'Competency',
     description: 'Accessible label of the icon that marks a competency',
   },
+  statusAvailable: {
+    id: 'competencies.progress.statusAvailable',
+    defaultMessage: 'Available',
+    description: 'Status of a subsection with no recorded status yet, whose result is hidden from the learner, or that is not released',
+  },
+  statusPartiallyAttempted: {
+    id: 'competencies.progress.statusPartiallyAttempted',
+    defaultMessage: 'Partially Attempted',
+    description: 'Status of a subsection the learner has started but not finished',
+  },
+  statusNotDemonstrated: {
+    id: 'competencies.progress.statusNotDemonstrated',
+    defaultMessage: 'Not Demonstrated',
+    description: 'Status of a subsection the learner has attempted without demonstrating the competency',
+  },
+  statusDemonstrated: {
+    id: 'competencies.progress.statusDemonstrated',
+    defaultMessage: 'Demonstrated',
+    description: 'Status of a subsection in which the learner has demonstrated the competency',
+  },
+  statusDemonstratedWithScore: {
+    id: 'competencies.progress.statusDemonstratedWithScore',
+    defaultMessage: 'Demonstrated, {score}%',
+    description: 'Read by screen readers in place of the visible score of a demonstrated subsection; {score} is a formatted number; keep the percent sign where the locale puts it',
+  },
+  statusScore: {
+    id: 'competencies.progress.statusScore',
+    defaultMessage: '{score}%',
+    description: 'A subsection score shown in its status oval; {score} is a formatted number; keep the percent sign where the locale puts it',
+  },
 });
 
 export default messages;

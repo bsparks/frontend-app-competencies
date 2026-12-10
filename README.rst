@@ -29,10 +29,14 @@ The app adds two widgets to the Learning app's Progress tab: a competency
 progress panel at the top of the main column, and a competency summary at the
 top of the right column, above the certificate status panel.  The main-column
 panel shows the course's competency criteria, grouped by taxonomy, and renders
-nothing for a course without them.  Depending on the ``PROGRESS_PANEL_PLACEMENT``
-setting (see Configuration), it either replaces Learning's Course completion and
-Grades cards or sits above them.  The summary is still a placeholder, and
-appears on every course's Progress tab.
+nothing for a course without them.  Each named subsection row shows a status
+oval: "Available", "Partially Attempted", "Not Demonstrated", or
+"Demonstrated" with the learner's percentage score.  A result the course hides
+from the learner, or a subsection that is not released, reads "Available".
+Depending on the
+``PROGRESS_PANEL_PLACEMENT`` setting (see Configuration), the panel either
+replaces Learning's Course completion and Grades cards or sits above them.  The
+summary is still a placeholder, and appears on every course's Progress tab.
 
 This package is a `frontend-base`_ application: a library that plugs into
 the Open edX frontend shell rather than a standalone webpack-bundled MFE.
@@ -131,8 +135,11 @@ To see what course staff see when they view a learner's progress, log in as
 a user with staff access to the course and add the learner's user ID to the
 address: ``.../progress/<user id>``.  The summary then also shows a
 ``Learner:`` line with that ID.  This needs a version of the Learning app
-that passes ``targetUserId`` to the two slots.  With an older version, the
-line does not appear.  To find a user ID, go to the ``/admin/auth/user/``
+that passes ``targetUserId`` to the two slots (`frontend-app-learning pull
+request 2291 <https://github.com/openedx/frontend-app-learning/pull/2291>`__).
+With an older version, the line does not appear, and the status ovals show the
+requesting user's own statuses, not that learner's.  To find a user ID, go to
+the ``/admin/auth/user/``
 page of the LMS's Django admin and open the user.  The number in the address
 of the user's page is the ID.
 
@@ -140,6 +147,18 @@ The competency panel shows nothing until the LMS serves
 ``/api/cbe/v1/courses/<course>/criteria/``, which
 `openedx-core PR 949 <https://github.com/openedx/openedx-core/pull/949>`__
 adds and which is not merged yet.
+
+The status ovals need two more LMS requests: the competency statuses endpoint,
+``/api/cbe/v1/courses/<course id>/competency-statuses/``, from
+`openedx-core issue 738 <https://github.com/openedx/openedx-core/issues/738>`__,
+and the Progress API, ``/api/course_home/v1/progress/<course id>``.  When
+either request fails, the cards show without ovals and without an error
+message.
+
+Whether a subsection is released is judged in the browser, from the viewer's
+own course outline (on the staff route, not the learner's) and the browser's
+clock.  Near a release date, a staff viewer, or a browser whose clock is
+skewed, can therefore see a different oval.
 
 .. _frontend-template-site: https://github.com/openedx/frontend-template-site
 .. _Local Development with Workspaces: https://github.com/openedx/frontend-template-site#local-development-with-workspaces

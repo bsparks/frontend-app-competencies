@@ -1,18 +1,23 @@
 import { Fragment, useEffect } from 'react';
 
-import { useCompetencyCards } from '@src/data/apiHooks';
+import { useCompetencyCards, useCompetencyStatuses } from '@src/data/apiHooks';
 
 import CompetencyCard from './CompetencyCard';
 
 export interface CompetencyProgressPanelProps {
   courseId: string;
+  targetUserId?: string;
 }
 
 /**
- * `courseId` is a prop the Learning app passes to every widget in the slot.
+ * Learning passes `courseId` to every widget in the slot, and `targetUserId` only from
+ * frontend-app-learning PR 2291 on. With a `targetUserId` the ovals show that learner's
+ * statuses; without one, the requesting user's.
+ * The cards do not wait for the statuses, and a failed request leaves them without ovals.
  */
-const CompetencyProgressPanel = ({ courseId }: CompetencyProgressPanelProps) => {
+const CompetencyProgressPanel = ({ courseId, targetUserId }: CompetencyProgressPanelProps) => {
   const { sections, isReady } = useCompetencyCards(courseId);
+  const { statuses } = useCompetencyStatuses(courseId, targetUserId);
 
   useEffect(() => {
     window.dispatchEvent(new Event('resize'));
@@ -27,7 +32,7 @@ const CompetencyProgressPanel = ({ courseId }: CompetencyProgressPanelProps) => 
       {sections.map(section => (
         <Fragment key={section.taxonomyId}>
           <h2>{section.name}</h2>
-          {section.cards.map(card => <CompetencyCard key={card.heading.tagId} card={card} />)}
+          {section.cards.map(card => <CompetencyCard key={card.heading.tagId} card={card} statuses={statuses?.criteria} />)}
         </Fragment>
       ))}
     </>
