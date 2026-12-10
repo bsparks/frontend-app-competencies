@@ -155,6 +155,11 @@ and the Progress API, ``/api/course_home/v1/progress/<course id>``.  When
 either request fails, the cards show without ovals and without an error
 message.
 
+Whether a subsection is released is judged in the browser, with two limits.  On
+the staff route, the release dates come from the viewer's own course outline,
+not the learner's.  And "now" is the browser's clock.  A staff viewer, or a
+clock that is skewed, can therefore see a different oval near a release date.
+
 .. _frontend-template-site: https://github.com/openedx/frontend-template-site
 .. _Local Development with Workspaces: https://github.com/openedx/frontend-template-site#local-development-with-workspaces
 .. _How I do frontend-base development: https://discuss.openedx.org/t/how-i-do-frontend-base-development/19501

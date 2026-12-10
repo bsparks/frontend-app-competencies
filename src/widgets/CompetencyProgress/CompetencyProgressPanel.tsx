@@ -10,8 +10,9 @@ export interface CompetencyProgressPanelProps {
 }
 
 /**
- * `courseId` and `targetUserId` are props the Learning app passes to every widget in the slot.
- * With a `targetUserId`, the ovals show that learner's statuses instead of the requesting user's.
+ * `courseId` is a prop the Learning app passes to every widget in the slot. Learning passes
+ * `targetUserId` only from frontend-app-learning PR 2291 on; without it the panel shows the
+ * requesting user's statuses. With a `targetUserId`, the ovals show that learner's statuses instead.
  * The cards do not wait for the statuses, and a failed request leaves them without ovals.
  */
 const CompetencyProgressPanel = ({ courseId, targetUserId }: CompetencyProgressPanelProps) => {

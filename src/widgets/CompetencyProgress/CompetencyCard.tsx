@@ -66,8 +66,7 @@ const CompetencyRow = (
  * requirement groups, and a nested row for each competency beneath it.
  *
  * The heading carries the competency icon only when that competency has requirements of its
- * own in the course. No name is a link. `statuses`, keyed by criterion id, adds a status oval to
- * each subsection row that has an entry.
+ * own in the course. No name is a link. `statuses` is passed down to the requirement groups.
  */
 const CompetencyCard = ({ card, statuses }: { card: CompetencyCardData; statuses?: Map<number, CriterionStatus> }) => {
   const { breadcrumb, heading } = card;

@@ -6,8 +6,7 @@ import AvailableIcon from './AvailableIcon';
 import messages from './messages';
 
 /**
- * The icon, label, and class name that show each display status. Shared by every
- * place that renders a status, so they stay in step.
+ * Maps each display status to the icon, label, and class name that show it.
  */
 const statusDisplay: Record<DisplayStatus, { icon: ComponentType; label: MessageDescriptor; className: string }> = {
   Available: {

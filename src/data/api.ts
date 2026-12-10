@@ -24,7 +24,7 @@ export const getCourseOutline = async (courseId: string): Promise<CourseOutline>
 };
 
 /**
- * Resolves to the learner's stored competency criterion statuses, unchanged. Without
+ * Resolves to the learner's recorded competency criterion statuses, unchanged. Without
  * `targetUserId` the request is for the requesting user; with it, the request names that
  * learner through `learner_id`.
  */

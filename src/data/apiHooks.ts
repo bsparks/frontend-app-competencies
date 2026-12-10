@@ -128,7 +128,7 @@ const useProgressScores = (
  * Loads the status each named subsection row shows, for the requesting user or for `targetUserId`.
  *
  * `isPending` is true while the criteria state is undecided, and then until the outline, the
- * stored statuses, and the progress scores have each answered or failed; it is false for a course
+ * recorded statuses, and the progress scores have each answered or failed; it is false for a course
  * without criteria. `statuses` is null unless all four requests succeeded and the joined result
  * could be built; a failure to build is logged.
  *
