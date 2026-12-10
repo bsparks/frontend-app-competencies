@@ -23,12 +23,12 @@ const StatusOval = ({ status, percentGraded }: { status: DisplayStatus; percentG
 
   return (
     <Badge pill className={`${className} d-inline-flex align-items-center`}>
-      <span aria-hidden="true" className="d-inline-flex mr-1">
+      <span aria-hidden="true" className="d-inline-flex">
         <Icon src={icon} size="xs" />
       </span>
       {showScore ? (
         <>
-          <span className="sr-only">{labelText}</span>
+          <span className="sr-only">{intl.formatMessage(messages.statusDemonstratedWithScore)}</span>
           <span>
             {intl.formatMessage(messages.statusScore, {
               score: `${formatGradePercent(percentGraded)}${isRtl(intl.locale) ? RTL_MARK : ''}`,

@@ -38,7 +38,7 @@ describe('StatusOval', () => {
     const { container } = renderWithProviders(<StatusOval status="Demonstrated" percentGraded={0.95} />);
     expect(screen.getByText('95%')).toBeInTheDocument();
     expect(container.querySelector('.sr-only')).toHaveTextContent('Demonstrated');
-    expect(getOval(container).textContent).toMatch(/Demonstrated.*95%/);
+    expect(getOval(container).textContent).toBe('Demonstrated, 95%');
   });
 
   it.each([

@@ -157,6 +157,24 @@ describe('buildCompetencyStatuses', () => {
     expect(result.criteria.get(1)?.status).toBe('Demonstrated');
   });
 
+  it('uses the last of duplicate status entries, even when it is lower', () => {
+    const statuses = {
+      student_competency_statuses: [],
+      student_competency_criteria_statuses: [
+        { criterion_id: 1, status: 'Demonstrated' },
+        { criterion_id: 1, status: 'AttemptedNotDemonstrated' },
+      ],
+    };
+    const result = buildCompetencyStatuses(
+      makeResponse({ criteria: [criterion(1)] }),
+      makeOutline({ usageKey: 'Quiz' }),
+      statuses,
+      makeProgress([{ block_key: 'usageKey', percent_graded: 0.5 }]),
+      NOW,
+    );
+    expect(result.criteria.get(1)).toEqual({ status: 'AttemptedNotDemonstrated', percentGraded: null, masked: false });
+  });
+
   it('logs when no named row matches any progress block_key', () => {
     build({ progress: makeProgress([{ block_key: 'other' }]) });
     expect(loggingService.logError).toHaveBeenCalledTimes(1);

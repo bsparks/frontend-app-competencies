@@ -81,6 +81,11 @@ const messages = defineMessages({
     defaultMessage: 'Demonstrated',
     description: 'Status of a subsection in which the learner has demonstrated the competency',
   },
+  statusDemonstratedWithScore: {
+    id: 'competencies.progress.statusDemonstratedWithScore',
+    defaultMessage: 'Demonstrated, ',
+    description: 'Read by screen readers before the visible score of a demonstrated subsection; the trailing comma and space separate the status from the score',
+  },
   statusScore: {
     id: 'competencies.progress.statusScore',
     defaultMessage: '{score}%',
