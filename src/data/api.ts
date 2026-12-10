@@ -1,6 +1,6 @@
 import { getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
-import type { CourseCriteriaResponse, CourseOutline } from './types';
+import type { CompetencyStatusesResponse, CourseCriteriaResponse, CourseOutline, ProgressScoresResponse } from './types';
 
 /**
  * Resolves to the response body unchanged, in snake_case.
@@ -21,4 +21,33 @@ export const getCourseOutline = async (courseId: string): Promise<CourseOutline>
   const url = `${getSiteConfig().lmsBaseUrl}/api/learning_sequences/v1/course_outline/${courseId}`;
   const { data } = await getAuthenticatedHttpClient().get(url);
   return data.outline;
+};
+
+/**
+ * Resolves to the learner's stored competency criterion statuses, unchanged. Without
+ * `targetUserId` the request is for the requesting user; with it, the request names that
+ * learner through `learner_id`.
+ */
+export const getCompetencyStatuses = async (
+  courseId: string,
+  targetUserId?: string,
+): Promise<CompetencyStatusesResponse> => {
+  const query = targetUserId ? `?learner_id=${targetUserId}` : '';
+  const url = `${getSiteConfig().lmsBaseUrl}/api/cbe/v1/courses/${courseId}/competency-statuses/${query}`;
+  const { data } = await getAuthenticatedHttpClient().get(url);
+  return data;
+};
+
+/**
+ * Resolves to the Progress API's response, unchanged. Without `targetUserId` the response is
+ * for the requesting user; with it, the request names that learner in the path.
+ */
+export const getProgressScores = async (
+  courseId: string,
+  targetUserId?: string,
+): Promise<ProgressScoresResponse> => {
+  const suffix = targetUserId ? `/${targetUserId}` : '';
+  const url = `${getSiteConfig().lmsBaseUrl}/api/course_home/v1/progress/${courseId}${suffix}`;
+  const { data } = await getAuthenticatedHttpClient().get(url);
+  return data;
 };
