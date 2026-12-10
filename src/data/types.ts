@@ -56,7 +56,7 @@ export interface CompetencyStatusesResponse {
 }
 
 export interface ProgressScoresResponse {
-  section_scores: { subsections: { block_key: string; percent_graded: number; show_grades: boolean }[] }[];
+  section_scores: { subsections: { block_key: string; percent_graded: number; show_grades: boolean; show_correctness: string }[] }[];
 }
 
 // View model built from the raw responses.

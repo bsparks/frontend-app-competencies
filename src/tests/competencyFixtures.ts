@@ -37,13 +37,13 @@ export const makeStatuses = (byCriterionId: Record<number, string>): CompetencyS
   ),
 });
 
-/** Builds a progress response with every given subsection in one section; defaults are a score of 0, grades shown. */
+/** Builds a progress response with every given subsection in one section; defaults are a score of 0, grades shown, correctness 'always'. */
 export const makeProgress = (
-  subsections: { block_key: string; percent_graded?: number; show_grades?: boolean }[],
+  subsections: { block_key: string; percent_graded?: number; show_grades?: boolean; show_correctness?: string }[],
 ): ProgressScoresResponse => ({
   section_scores: [{
-    subsections: subsections.map(({ block_key, percent_graded = 0, show_grades = true }) => ({
-      block_key, percent_graded, show_grades,
+    subsections: subsections.map(({ block_key, percent_graded = 0, show_grades = true, show_correctness = 'always' }) => ({
+      block_key, percent_graded, show_grades, show_correctness,
     })),
   }],
 });

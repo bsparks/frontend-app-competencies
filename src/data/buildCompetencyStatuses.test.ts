@@ -75,6 +75,14 @@ describe('buildCompetencyStatuses', () => {
     expect(build({ statuses: { 1: 'Demonstrated' }, progress }).criteria.get(1)).toEqual(MASKED);
   });
 
+  it('reads Available with no score when the course shows only the overall grade', () => {
+    const progress = makeProgress([{
+      block_key: 'usageKey', percent_graded: 0.95, show_grades: true, show_correctness: 'never_but_include_grade',
+    }]);
+    expect(build({ statuses: { 1: 'Demonstrated' }, progress }).criteria.get(1))
+      .toEqual(MASKED);
+  });
+
   it('masks a subsection missing from progress', () => {
     const progress = makeProgress([{ block_key: 'other' }]);
     expect(build({ statuses: { 1: 'Demonstrated' }, progress }).criteria.get(1)).toEqual(MASKED);

@@ -8,13 +8,17 @@ import type {
 
 const STORED_STATUSES: readonly string[] = ['PartiallyAttempted', 'AttemptedNotDemonstrated', 'Demonstrated'];
 
+/** The `show_correctness` value of a subsection whose individual results are hidden but whose grade is not. */
+const NEVER_BUT_INCLUDE_GRADE = 'never_but_include_grade';
+
 /**
  * Joins the criteria, the outline, the stored statuses, and the Progress API scores into the
  * status each named subsection row shows, keyed by criterion id.
  *
  * Only a criterion whose subsection is in `outline` gets an entry. A subsection that has not
- * started at `now` reads "Available". A subsection that is missing from `progress` or whose
- * results the course hides reads "Available" with `masked: true`, whatever the stored status.
+ * started at `now` reads "Available". A subsection that is missing from `progress`, whose
+ * `show_grades` is false, or whose `show_correctness` is `never_but_include_grade` (individual
+ * results hidden, overall grade shown) also reads "Available" with no score, whatever the stored status.
  * Otherwise the stored status is used, and only Demonstrated carries a score. A criterion with
  * an unknown stored status gets no entry, and the distinct unknown values are reported once
  * with `logError`. When `progress` lists subsections and none matches a released named row, one error is
@@ -28,7 +32,7 @@ export const buildCompetencyStatuses = (
   now: Date,
 ): CompetencyStatuses => {
   const index = indexOutline(outline);
-  const scores = new Map<string, { percent_graded: number; show_grades: boolean }>();
+  const scores = new Map<string, { percent_graded: number; show_grades: boolean; show_correctness: string }>();
   progress.section_scores.forEach(section => {
     section.subsections.forEach(subsection => scores.set(subsection.block_key, subsection));
   });
@@ -56,7 +60,7 @@ export const buildCompetencyStatuses = (
     if (score) {
       matchedRows += 1;
     }
-    if (!score || !score.show_grades) {
+    if (!score || !score.show_grades || score.show_correctness === NEVER_BUT_INCLUDE_GRADE) {
       result.set(criterion.id, { status: 'Available', percentGraded: null, masked: true });
       return;
     }

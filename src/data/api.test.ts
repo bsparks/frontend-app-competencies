@@ -73,7 +73,7 @@ describe('competency data requests', () => {
     it('requests the progress scores and returns the body unchanged', async () => {
       const url = `${getSiteConfig().lmsBaseUrl}/api/course_home/v1/progress/${courseId}`
         + `${targetUserId ? `/${targetUserId}` : ''}`;
-      const body = { section_scores: [{ subsections: [{ block_key: 'b', percent_graded: 0.5, show_grades: true }] }] };
+      const body = { section_scores: [{ subsections: [{ block_key: 'b', percent_graded: 0.5, show_grades: true, show_correctness: 'always' }] }] };
       axiosMock.onGet(url).reply(200, body);
 
       const result = await getProgressScores(courseId, targetUserId);
