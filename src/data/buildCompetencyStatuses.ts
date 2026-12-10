@@ -17,7 +17,7 @@ const STORED_STATUSES: readonly string[] = ['PartiallyAttempted', 'AttemptedNotD
  * results the course hides reads "Available" with `masked: true`, whatever the stored status.
  * Otherwise the stored status is used, and only Demonstrated carries a score. A criterion with
  * an unknown stored status gets no entry, and the distinct unknown values are reported once
- * with `logError`. When `progress` lists subsections and none matches a named row, one error is
+ * with `logError`. When `progress` lists subsections and none matches a released named row, one error is
  * reported as well.
  */
 export const buildCompetencyStatuses = (
@@ -45,16 +45,16 @@ export const buildCompetencyStatuses = (
     if (!index.has(usageKey)) {
       return;
     }
-    namedRows += 1;
     const score = scores.get(usageKey);
-    if (score) {
-      matchedRows += 1;
-    }
 
     const start = outline.sequences[usageKey]?.effective_start;
     if (start && new Date(start) > now) {
       result.set(criterion.id, { status: 'Available', percentGraded: null, masked: false });
       return;
+    }
+    namedRows += 1;
+    if (score) {
+      matchedRows += 1;
     }
     if (!score || !score.show_grades) {
       result.set(criterion.id, { status: 'Available', percentGraded: null, masked: true });

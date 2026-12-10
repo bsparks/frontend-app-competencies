@@ -1,6 +1,7 @@
 // Paragon's Badge reads its colors from --pgn-badge-bg and --pgn-badge-color. The
 // `.badge` prefix outranks the variant rule (`.badge-primary`) that sets the same properties.
-// Text and icon contrast against each background is at least 4.5:1.
+// Text and icon contrast against each background is at least 4.5:1, measured with the light
+// theme's values of the Paragon text color tokens.
 .badge.competency-status-available,
 .badge.competency-status-partially-attempted,
 .badge.competency-status-not-demonstrated,

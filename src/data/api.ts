@@ -32,7 +32,7 @@ export const getCompetencyStatuses = async (
   courseId: string,
   targetUserId?: string,
 ): Promise<CompetencyStatusesResponse> => {
-  const query = targetUserId ? `?learner_id=${targetUserId}` : '';
+  const query = targetUserId ? `?learner_id=${encodeURIComponent(targetUserId)}` : '';
   const url = `${getSiteConfig().lmsBaseUrl}/api/cbe/v1/courses/${courseId}/competency-statuses/${query}`;
   const { data } = await getAuthenticatedHttpClient().get(url);
   return data;
@@ -46,7 +46,7 @@ export const getProgressScores = async (
   courseId: string,
   targetUserId?: string,
 ): Promise<ProgressScoresResponse> => {
-  const suffix = targetUserId ? `/${targetUserId}` : '';
+  const suffix = targetUserId ? `/${encodeURIComponent(targetUserId)}` : '';
   const url = `${getSiteConfig().lmsBaseUrl}/api/course_home/v1/progress/${courseId}${suffix}`;
   const { data } = await getAuthenticatedHttpClient().get(url);
   return data;

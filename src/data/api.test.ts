@@ -83,4 +83,16 @@ describe('competency data requests', () => {
       expect(axiosMock.history.get[0].url).toBe(url);
     });
   });
+
+  it('encodes the learner id in the competency statuses query', async () => {
+    axiosMock.onGet().reply(200, {});
+    await getCompetencyStatuses(courseId, '4 2/x');
+    expect(axiosMock.history.get[0].url).toContain('learner_id=4%202%2Fx');
+  });
+
+  it('encodes the learner id in the progress scores path', async () => {
+    axiosMock.onGet().reply(200, {});
+    await getProgressScores(courseId, '4 2/x');
+    expect(axiosMock.history.get[0].url).toMatch(/\/4%202%2Fx$/);
+  });
 });

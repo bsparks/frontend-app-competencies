@@ -181,7 +181,26 @@ describe('buildCompetencyStatuses', () => {
     expect(loggingService.logError).toHaveBeenCalledWith(expect.stringContaining('block_key'), undefined);
   });
 
+  it('logs once when the only released named row is missing from progress, beside an unreleased one', () => {
+    build({
+      criteria: [criterion(1), criterion(2, 'second')],
+      titles: { usageKey: 'Quiz', second: 'Exam' },
+      effectiveStarts: { second: '2026-12-20T00:00:00Z' },
+      progress: makeProgress([{ block_key: 'other' }]),
+    });
+    expect(loggingService.logError).toHaveBeenCalledTimes(1);
+    expect(loggingService.logError).toHaveBeenCalledWith(expect.stringContaining('block_key'), undefined);
+  });
+
   describe('join guard stays quiet', () => {
+    it('when every named row is unreleased and progress lists another subsection', () => {
+      build({
+        effectiveStarts: { usageKey: '2026-12-20T00:00:00Z' },
+        progress: makeProgress([{ block_key: 'other' }]),
+      });
+      expect(loggingService.logError).not.toHaveBeenCalled();
+    });
+
     it('when progress is empty', () => {
       build({ progress: makeProgress([]) });
       expect(loggingService.logError).not.toHaveBeenCalled();
