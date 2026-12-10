@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { logError } from '@openedx/frontend-base';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
@@ -131,7 +131,10 @@ const useProgressScores = (
  * stored statuses, and the progress scores have each answered or failed; it is false for a course
  * without criteria. `statuses` is null unless all four requests succeeded and the joined result
  * could be built; a failure to build is logged. The statuses and scores are requested afresh on
- * every mount and every `targetUserId`, and one learner's result is never shown for another.
+ * every mount and every `targetUserId`. Neither the statuses nor the scores of an earlier mount,
+ * including a mount that ended in the same tick, or of another learner, are ever returned: data
+ * the query holds from before this mount counts as absent, and a failed request after mount
+ * settles with `statuses` null.
  */
 export const useCompetencyStatuses = (
   courseId: string,
@@ -144,10 +147,17 @@ export const useCompetencyStatuses = (
   const stored = useStoredStatuses(courseId, targetUserId, hasCriteria);
   const progress = useProgressScores(courseId, targetUserId, hasCriteria);
 
+  // A query dropped by `gcTime: 0` is removed on a timer, so a remount in the same tick can still
+  // find the earlier mount's data; only data fetched at or after this mount counts.
+  const [mountedAt] = useState(Date.now);
+  const freshData = <T,>(query: UseQueryResult<T>): T | undefined => (
+    query.dataUpdatedAt >= mountedAt ? query.data : undefined
+  );
+
   const criteriaData = criteria.data;
   const outlineData = outline.data;
-  const storedData = stored.data;
-  const progressData = progress.data;
+  const storedData = freshData(stored);
+  const progressData = freshData(progress);
   const statuses = useMemo(() => {
     if (!hasCriteria || !criteriaData || !outlineData || !storedData || !progressData) {
       return null;
@@ -161,7 +171,10 @@ export const useCompetencyStatuses = (
   }, [hasCriteria, criteriaData, outlineData, storedData, progressData]);
 
   const settled = (query: UseQueryResult) => query.data !== undefined || query.isError;
+  const settledAfterMount = (query: UseQueryResult) => (
+    freshData(query) !== undefined || (query.isError && query.errorUpdatedAt >= mountedAt)
+  );
   const isPending = criteriaState === 'loading'
-    || (hasCriteria && !(settled(outline) && settled(stored) && settled(progress)));
+    || (hasCriteria && !(settled(outline) && settledAfterMount(stored) && settledAfterMount(progress)));
   return { isPending, statuses };
 };

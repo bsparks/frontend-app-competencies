@@ -569,14 +569,35 @@ describe('useCompetencyStatuses', () => {
     await waitFor(() => expect(result.current.statuses?.criteria.get(1)?.status).toBe('PartiallyAttempted'));
   });
 
-  it('shows no statuses on remount until fresh ones load', async () => {
+  // Waits 5 ms before the unmount, so the first mount's data is strictly older than the remount.
+  const mountAndUnmountAfterSuccess = async () => {
     answerAll();
     const first = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
     await waitFor(() => expect(first.result.current.statuses).not.toBeNull());
+    await new Promise(resolve => setTimeout(resolve, 5));
     first.unmount();
-    // gcTime 0 drops an unobserved query on a timer, so wait a tick as a real remount would.
-    await flushTimers();
+  };
+
+  it('shows no statuses on a same-tick remount until fresh ones load', async () => {
+    await mountAndUnmountAfterSuccess();
     axiosMock.onGet(statusesUrl).reply(200, makeStatuses({ 1: 'AttemptedNotDemonstrated' }));
+
+    const seen: { status: string | undefined; isPending: boolean }[] = [];
+    const second = renderHook(() => {
+      const value = useCompetencyStatuses(courseId);
+      seen.push({ status: value.statuses?.criteria.get(1)?.status, isPending: value.isPending });
+      return value;
+    }, { wrapper });
+
+    expect(seen[0]).toEqual({ status: undefined, isPending: true });
+    await waitFor(() => expect(second.result.current.statuses?.criteria.get(1)?.status).toBe('AttemptedNotDemonstrated'));
+    expect(seen.map(entry => entry.status)).not.toContain('Demonstrated');
+    expect(requestsTo(statusesUrl)).toHaveLength(2);
+  });
+
+  it('never shows the earlier statuses when a same-tick remount\'s request fails', async () => {
+    await mountAndUnmountAfterSuccess();
+    axiosMock.onGet(statusesUrl).reply(404);
 
     const seen: (string | undefined)[] = [];
     const second = renderHook(() => {
@@ -585,9 +606,10 @@ describe('useCompetencyStatuses', () => {
       return value;
     }, { wrapper });
 
-    expect(seen[0]).toBeUndefined();
-    await waitFor(() => expect(second.result.current.statuses?.criteria.get(1)?.status).toBe('AttemptedNotDemonstrated'));
-    expect(requestsTo(statusesUrl)).toHaveLength(2);
+    await waitFor(() => expect(second.result.current.isPending).toBe(false));
+    await flushTimers();
+    expect(second.result.current).toEqual({ isPending: false, statuses: null });
+    expect(seen).not.toContain('Demonstrated');
   });
 
   it('does not refetch on reconnect', async () => {
