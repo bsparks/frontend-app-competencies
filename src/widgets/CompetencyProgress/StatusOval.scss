@@ -1,0 +1,22 @@
+// Paragon's Badge reads its colors from --pgn-badge-bg and --pgn-badge-color. The
+// `.badge` prefix outranks the variant rule (`.badge-primary`) that sets the same properties.
+// Text and icon contrast against each background is at least 4.5:1.
+.badge.competency-status-available {
+  --pgn-badge-bg: #cbd5e1;
+  --pgn-badge-color: var(--pgn-color-gray-900);
+}
+
+.badge.competency-status-partially-attempted {
+  --pgn-badge-bg: #0a67a3;
+  --pgn-badge-color: var(--pgn-color-white);
+}
+
+.badge.competency-status-not-demonstrated {
+  --pgn-badge-bg: #741420;
+  --pgn-badge-color: var(--pgn-color-white);
+}
+
+.badge.competency-status-demonstrated {
+  --pgn-badge-bg: #3fa36f;
+  --pgn-badge-color: var(--pgn-color-gray-900);
+}
