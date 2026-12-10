@@ -10,8 +10,7 @@ const criterion = (id: number, usageKey = 'usageKey'): RawCriterion => ({
   id, group_id: 3, object_id: usageKey, rule_type: 'Grade', rule_payload: { op: 'gte', value: 0.75, scale: 'percent' },
 });
 
-const AVAILABLE = { status: 'Available', percentGraded: null, masked: false };
-const MASKED = { status: 'Available', percentGraded: null, masked: true };
+const AVAILABLE = { status: 'Available', percentGraded: null };
 
 describe('buildCompetencyStatuses', () => {
   let loggingService: { logError: jest.Mock };
@@ -43,18 +42,18 @@ describe('buildCompetencyStatuses', () => {
   it('shows Not Demonstrated without a score', () => {
     const progress = makeProgress([{ block_key: 'usageKey', percent_graded: 0.6 }]);
     expect(build({ statuses: { 1: 'AttemptedNotDemonstrated' }, progress }).criteria.get(1))
-      .toEqual({ status: 'AttemptedNotDemonstrated', percentGraded: null, masked: false });
+      .toEqual({ status: 'AttemptedNotDemonstrated', percentGraded: null });
   });
 
   it('shows Partially Attempted without a score', () => {
     expect(build({ statuses: { 1: 'PartiallyAttempted' } }).criteria.get(1))
-      .toEqual({ status: 'PartiallyAttempted', percentGraded: null, masked: false });
+      .toEqual({ status: 'PartiallyAttempted', percentGraded: null });
   });
 
   it('carries the score on Demonstrated', () => {
     const progress = makeProgress([{ block_key: 'usageKey', percent_graded: 0.95 }]);
     expect(build({ statuses: { 1: 'Demonstrated' }, progress }).criteria.get(1))
-      .toEqual({ status: 'Demonstrated', percentGraded: 0.95, masked: false });
+      .toEqual({ status: 'Demonstrated', percentGraded: 0.95 });
   });
 
   it('keeps a zero score on Demonstrated', () => {
@@ -67,12 +66,12 @@ describe('buildCompetencyStatuses', () => {
     const progress = makeProgress([{ block_key: 'usageKey' }]);
     progress.section_scores[0].subsections[0].percent_graded = value as unknown as number;
     expect(build({ statuses: { 1: 'Demonstrated' }, progress }).criteria.get(1))
-      .toEqual({ status: 'Demonstrated', percentGraded: null, masked: false });
+      .toEqual({ status: 'Demonstrated', percentGraded: null });
   });
 
-  it('masks a result the course hides', () => {
+  it('reads a result the course hides as Available', () => {
     const progress = makeProgress([{ block_key: 'usageKey', percent_graded: 0.9, show_grades: false }]);
-    expect(build({ statuses: { 1: 'Demonstrated' }, progress }).criteria.get(1)).toEqual(MASKED);
+    expect(build({ statuses: { 1: 'Demonstrated' }, progress }).criteria.get(1)).toEqual(AVAILABLE);
   });
 
   it('reads Available with no score when the course shows only the overall grade', () => {
@@ -80,15 +79,15 @@ describe('buildCompetencyStatuses', () => {
       block_key: 'usageKey', percent_graded: 0.95, show_grades: true, show_correctness: 'never_but_include_grade',
     }]);
     expect(build({ statuses: { 1: 'Demonstrated' }, progress }).criteria.get(1))
-      .toEqual(MASKED);
+      .toEqual(AVAILABLE);
   });
 
-  it('masks a subsection missing from progress', () => {
+  it('reads a subsection missing from progress as Available', () => {
     const progress = makeProgress([{ block_key: 'other' }]);
-    expect(build({ statuses: { 1: 'Demonstrated' }, progress }).criteria.get(1)).toEqual(MASKED);
+    expect(build({ statuses: { 1: 'Demonstrated' }, progress }).criteria.get(1)).toEqual(AVAILABLE);
   });
 
-  it('shows an unreleased subsection as Available and not masked', () => {
+  it('shows an unreleased subsection as Available', () => {
     const result = build({
       effectiveStarts: { usageKey: '2027-01-01T00:00:00Z' },
       statuses: { 1: 'Demonstrated' },
@@ -100,12 +99,12 @@ describe('buildCompetencyStatuses', () => {
   it('treats a start in the past as released', () => {
     const progress = makeProgress([{ block_key: 'usageKey', percent_graded: 0.95 }]);
     const result = build({ effectiveStarts: { usageKey: '2026-01-01T00:00:00Z' }, statuses: { 1: 'Demonstrated' }, progress });
-    expect(result.criteria.get(1)).toEqual({ status: 'Demonstrated', percentGraded: 0.95, masked: false });
+    expect(result.criteria.get(1)).toEqual({ status: 'Demonstrated', percentGraded: 0.95 });
   });
 
   it.each([null, 'not a date'])('treats a start of %p as released', start => {
     const result = build({ effectiveStarts: { usageKey: start }, statuses: { 1: 'Demonstrated' }, progress: makeProgress([]) });
-    expect(result.criteria.get(1)).toEqual(MASKED);
+    expect(result.criteria.get(1)).toEqual(AVAILABLE);
   });
 
   it('gives a placeholder row no entry', () => {
@@ -130,9 +129,9 @@ describe('buildCompetencyStatuses', () => {
     expect(message.match(/Other/g)).toHaveLength(1);
   });
 
-  it('masks an unknown status on a hidden subsection without logging it', () => {
+  it('shows an unknown status on a hidden subsection as Available without logging it', () => {
     const progress = makeProgress([{ block_key: 'usageKey', show_grades: false }]);
-    expect(build({ statuses: { 1: 'Mastered' }, progress }).criteria.get(1)).toEqual(MASKED);
+    expect(build({ statuses: { 1: 'Mastered' }, progress }).criteria.get(1)).toEqual(AVAILABLE);
     expect(loggingService.logError).not.toHaveBeenCalled();
   });
 
@@ -143,8 +142,8 @@ describe('buildCompetencyStatuses', () => {
       statuses: { 1: 'Demonstrated', 2: 'AttemptedNotDemonstrated' },
       progress,
     });
-    expect(result.criteria.get(1)).toEqual({ status: 'Demonstrated', percentGraded: 0.85, masked: false });
-    expect(result.criteria.get(2)).toEqual({ status: 'AttemptedNotDemonstrated', percentGraded: null, masked: false });
+    expect(result.criteria.get(1)).toEqual({ status: 'Demonstrated', percentGraded: 0.85 });
+    expect(result.criteria.get(2)).toEqual({ status: 'AttemptedNotDemonstrated', percentGraded: null });
   });
 
   it('uses the last of duplicate status entries', () => {
@@ -180,7 +179,7 @@ describe('buildCompetencyStatuses', () => {
       makeProgress([{ block_key: 'usageKey', percent_graded: 0.5 }]),
       NOW,
     );
-    expect(result.criteria.get(1)).toEqual({ status: 'AttemptedNotDemonstrated', percentGraded: null, masked: false });
+    expect(result.criteria.get(1)).toEqual({ status: 'AttemptedNotDemonstrated', percentGraded: null });
   });
 
   it('logs when no named row matches any progress block_key', () => {

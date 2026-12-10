@@ -466,7 +466,7 @@ describe('useCompetencyStatuses', () => {
     expect(result.current.isPending).toBe(true);
     await waitFor(() => expect(result.current.isPending).toBe(false));
     expect(result.current.statuses?.criteria.get(1)).toEqual({
-      status: 'Demonstrated', percentGraded: 0.95, masked: false,
+      status: 'Demonstrated', percentGraded: 0.95,
     });
   });
 

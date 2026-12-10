@@ -17,7 +17,7 @@ const renderList = (tagGroups: TagGroups, statuses?: Map<number, CriterionStatus
 );
 
 const status = (value: CriterionStatus['status'], percentGraded: number | null = null): CriterionStatus => (
-  { status: value, percentGraded, masked: false }
+  { status: value, percentGraded }
 );
 
 describe('CriteriaGroupList', () => {

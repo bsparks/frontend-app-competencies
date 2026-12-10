@@ -310,8 +310,8 @@ describe('CompetencyCard', () => {
         }),
       },
       new Map<number, CriterionStatus>([
-        [1, { status: 'Available', percentGraded: null, masked: false }],
-        [2, { status: 'PartiallyAttempted', percentGraded: null, masked: false }],
+        [1, { status: 'Available', percentGraded: null }],
+        [2, { status: 'PartiallyAttempted', percentGraded: null }],
       ]),
     );
     const [headingItem, nestedItem] = screen.getAllByRole('listitem');

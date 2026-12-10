@@ -53,7 +53,7 @@ export const buildCompetencyStatuses = (
 
     const start = outline.sequences[usageKey]?.effective_start;
     if (start && new Date(start) > now) {
-      result.set(criterion.id, { status: 'Available', percentGraded: null, masked: false });
+      result.set(criterion.id, { status: 'Available', percentGraded: null });
       return;
     }
     namedRows += 1;
@@ -61,12 +61,12 @@ export const buildCompetencyStatuses = (
       matchedRows += 1;
     }
     if (!score || !score.show_grades || score.show_correctness === NEVER_BUT_INCLUDE_GRADE) {
-      result.set(criterion.id, { status: 'Available', percentGraded: null, masked: true });
+      result.set(criterion.id, { status: 'Available', percentGraded: null });
       return;
     }
     const status = stored.get(criterion.id);
     if (status === undefined) {
-      result.set(criterion.id, { status: 'Available', percentGraded: null, masked: false });
+      result.set(criterion.id, { status: 'Available', percentGraded: null });
       return;
     }
     if (STORED_STATUSES.includes(status)) {
@@ -75,7 +75,6 @@ export const buildCompetencyStatuses = (
       result.set(criterion.id, {
         status: status as DisplayStatus,
         percentGraded: hasScore ? score.percent_graded : null,
-        masked: false,
       });
       return;
     }

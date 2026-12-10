@@ -99,9 +99,9 @@ export interface TaxonomySection {
 
 /** The status an oval shows. `Available` is display-only: the server never stores it. */
 export type DisplayStatus = 'Available' | 'PartiallyAttempted' | 'AttemptedNotDemonstrated' | 'Demonstrated';
-/** What a named subsection row shows. `masked` is true when the course hides the learner's result. */
+/** What a named subsection row shows; `percentGraded` is null unless the row shows a score. */
 export interface CriterionStatus {
-  status: DisplayStatus; percentGraded: number | null; masked: boolean;
+  status: DisplayStatus; percentGraded: number | null;
 }
 export interface CompetencyStatuses {
   criteria: Map<number, CriterionStatus>;
