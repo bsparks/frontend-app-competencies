@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { logError } from '@openedx/frontend-base';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
@@ -148,11 +148,10 @@ export const useCompetencyStatuses = (
   const stored = useStoredStatuses(courseId, targetUserId, hasCriteria);
   const progress = useProgressScores(courseId, targetUserId, hasCriteria);
 
-  // A query dropped by `gcTime: 0` is removed on a timer, so a remount in the same tick can still
-  // find the earlier mount's data; only data fetched at or after this mount counts.
-  const [mountedAt] = useState(Date.now);
+  // A query dropped by `gcTime: 0` is removed on a timer, so a remount or a key switch back in the
+  // same tick can still find earlier data; only data fetched since this observer started counts.
   const freshData = <T,>(query: UseQueryResult<T>): T | undefined => (
-    query.dataUpdatedAt >= mountedAt ? query.data : undefined
+    query.isFetchedAfterMount && query.isSuccess ? query.data : undefined
   );
 
   const criteriaData = criteria.data;
@@ -172,9 +171,7 @@ export const useCompetencyStatuses = (
   }, [hasCriteria, criteriaData, outlineData, storedData, progressData]);
 
   const settled = (query: UseQueryResult) => query.data !== undefined || query.isError;
-  const settledAfterMount = (query: UseQueryResult) => (
-    freshData(query) !== undefined || (query.isError && query.errorUpdatedAt >= mountedAt)
-  );
+  const settledAfterMount = (query: UseQueryResult) => query.isFetchedAfterMount;
   const isPending = criteriaState === 'loading'
     || (hasCriteria && !(settled(outline) && settledAfterMount(stored) && settledAfterMount(progress)));
   return { isPending, statuses };

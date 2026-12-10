@@ -569,6 +569,27 @@ describe('useCompetencyStatuses', () => {
     await waitFor(() => expect(result.current.statuses?.criteria.get(1)?.status).toBe('PartiallyAttempted'));
   });
 
+  it('shows no statuses when targetUserId returns to a learner within the same tick until fresh ones load', async () => {
+    answerAll();
+    axiosMock.onGet(`${statusesUrl}?learner_id=42`).reply(200, statusesBody);
+    axiosMock.onGet(`${progressUrl}/42`).reply(200, progressBody);
+    axiosMock.onGet(`${statusesUrl}?learner_id=43`).reply(200, makeStatuses({ 1: 'PartiallyAttempted' }));
+    axiosMock.onGet(`${progressUrl}/43`).reply(200, progressBody);
+
+    const { result, rerender } = renderHook(({ id }) => useCompetencyStatuses(courseId, id), {
+      wrapper,
+      initialProps: { id: '42' },
+    });
+    await waitFor(() => expect(result.current.statuses?.criteria.get(1)?.status).toBe('Demonstrated'));
+    axiosMock.onGet(`${statusesUrl}?learner_id=42`).reply(200, makeStatuses({ 1: 'AttemptedNotDemonstrated' }));
+
+    rerender({ id: '43' });
+    rerender({ id: '42' });
+
+    expect(result.current).toEqual({ isPending: true, statuses: null });
+    await waitFor(() => expect(result.current.statuses?.criteria.get(1)?.status).toBe('AttemptedNotDemonstrated'));
+  });
+
   // Waits 5 ms before the unmount, so the first mount's data is strictly older than the remount.
   const mountAndUnmountAfterSuccess = async () => {
     answerAll();
