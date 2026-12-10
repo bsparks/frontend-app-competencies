@@ -7,7 +7,7 @@ import statusDisplay from './statusDisplay';
 import './StatusOval.scss';
 
 // Keeps the percent sign on the number's side in right-to-left text, as Learning does.
-const RTL_MARK = '‏';
+const RTL_MARK = '\u200F';
 
 /**
  * A pill that shows a subsection's status as an icon and a label. A Demonstrated
@@ -20,20 +20,15 @@ const StatusOval = ({ status, percentGraded }: { status: DisplayStatus; percentG
   const { icon, label, className } = statusDisplay[status];
   const labelText = intl.formatMessage(label);
   const showScore = status === 'Demonstrated' && typeof percentGraded === 'number' && Number.isFinite(percentGraded);
+  const score = showScore ? `${formatGradePercent(percentGraded)}${isRtl(intl.locale) ? RTL_MARK : ''}` : '';
 
   return (
     <Badge pill className={`${className} d-inline-flex align-items-center`}>
-      <span aria-hidden="true" className="d-inline-flex">
-        <Icon src={icon} size="xs" />
-      </span>
+      <Icon src={icon} size="xs" />
       {showScore ? (
         <>
-          <span className="sr-only">{intl.formatMessage(messages.statusDemonstratedWithScore)}</span>
-          <span>
-            {intl.formatMessage(messages.statusScore, {
-              score: `${formatGradePercent(percentGraded)}${isRtl(intl.locale) ? RTL_MARK : ''}`,
-            })}
-          </span>
+          <span className="sr-only">{intl.formatMessage(messages.statusDemonstratedWithScore, { score })}</span>
+          <span aria-hidden="true">{intl.formatMessage(messages.statusScore, { score })}</span>
         </>
       ) : labelText}
     </Badge>

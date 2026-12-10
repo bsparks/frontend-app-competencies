@@ -4,7 +4,6 @@ import { collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors } from 
 import renderWithProviders from '@src/tests/renderWithProviders';
 import type { DisplayStatus } from '@src/data/types';
 import StatusOval from './StatusOval';
-import statusDisplay from './statusDisplay';
 
 const STATUSES: DisplayStatus[] = ['Available', 'PartiallyAttempted', 'AttemptedNotDemonstrated', 'Demonstrated'];
 const getOval = (container: HTMLElement) => container.querySelector('.badge') as HTMLElement;
@@ -18,27 +17,20 @@ describe('StatusOval', () => {
 
   afterEach(() => expectNoUnexpectedConsoleErrors(unexpectedErrors));
 
-  it('shows Available without a score', () => {
-    const { container } = renderWithProviders(<StatusOval status="Available" />);
-    expect(screen.getByText('Available')).toBeInTheDocument();
+  it.each([
+    ['Available', 'Available'],
+    ['AttemptedNotDemonstrated', 'Not Demonstrated'],
+    ['PartiallyAttempted', 'Partially Attempted'],
+  ] as const)('shows the %s label as %s, without a score', (status, label) => {
+    const { container } = renderWithProviders(<StatusOval status={status} />);
+    expect(screen.getByText(label)).toBeInTheDocument();
     expect(getOval(container).textContent).not.toContain('%');
-  });
-
-  it('shows Not Demonstrated', () => {
-    renderWithProviders(<StatusOval status="AttemptedNotDemonstrated" />);
-    expect(screen.getByText('Not Demonstrated')).toBeInTheDocument();
-  });
-
-  it('shows Partially Attempted', () => {
-    renderWithProviders(<StatusOval status="PartiallyAttempted" />);
-    expect(screen.getByText('Partially Attempted')).toBeInTheDocument();
   });
 
   it('shows a Demonstrated score with the status as screen reader text', () => {
     const { container } = renderWithProviders(<StatusOval status="Demonstrated" percentGraded={0.95} />);
-    expect(screen.getByText('95%')).toBeInTheDocument();
-    expect(container.querySelector('.sr-only')).toHaveTextContent('Demonstrated');
-    expect(getOval(container).textContent).toBe('Demonstrated, 95%');
+    expect(screen.getByText('95%')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('.sr-only')?.textContent).toBe('Demonstrated, 95%');
   });
 
   it.each([
@@ -67,14 +59,19 @@ describe('StatusOval', () => {
     const { container } = renderWithProviders(<StatusOval status={status} percentGraded={0.5} />);
     const svgs = container.querySelectorAll('svg');
     expect(svgs).toHaveLength(1);
-    expect(svgs[0].closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(svgs[0]).toHaveAttribute('aria-hidden', 'true');
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(container.querySelector('[aria-label]')).toBeNull();
   });
 
-  it.each(STATUSES)('puts the %s class on the badge', (status) => {
+  it.each([
+    ['Available', 'competency-status-available'],
+    ['PartiallyAttempted', 'competency-status-partially-attempted'],
+    ['AttemptedNotDemonstrated', 'competency-status-not-demonstrated'],
+    ['Demonstrated', 'competency-status-demonstrated'],
+  ] as const)('puts the class of %s, %s, on the badge', (status, className) => {
     const { container } = renderWithProviders(<StatusOval status={status} />);
-    expect(getOval(container)).toHaveClass(statusDisplay[status].className);
+    expect(getOval(container)).toHaveClass(className);
   });
 
   it('puts a right-to-left mark before the percent sign in a right-to-left locale', () => {

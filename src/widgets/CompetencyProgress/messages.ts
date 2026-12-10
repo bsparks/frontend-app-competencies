@@ -64,7 +64,7 @@ const messages = defineMessages({
   statusAvailable: {
     id: 'competencies.progress.statusAvailable',
     defaultMessage: 'Available',
-    description: 'Status of a subsection the learner has not attempted yet',
+    description: 'Status of a subsection with no recorded status yet, whose result is hidden from the learner, or that is not released',
   },
   statusPartiallyAttempted: {
     id: 'competencies.progress.statusPartiallyAttempted',
@@ -83,8 +83,8 @@ const messages = defineMessages({
   },
   statusDemonstratedWithScore: {
     id: 'competencies.progress.statusDemonstratedWithScore',
-    defaultMessage: 'Demonstrated, ',
-    description: 'Read by screen readers before the visible score of a demonstrated subsection; the trailing comma and space separate the status from the score',
+    defaultMessage: 'Demonstrated, {score}%',
+    description: 'Read by screen readers in place of the visible score of a demonstrated subsection; {score} is a formatted number; keep the percent sign where the locale puts it',
   },
   statusScore: {
     id: 'competencies.progress.statusScore',
