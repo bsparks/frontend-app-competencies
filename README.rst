@@ -26,11 +26,13 @@ competencies a course is tagged with, starting with widgets on the Progress
 tab of the Learning frontend app.
 
 The app adds two widgets to the Learning app's Progress tab: a competency
-progress panel at the top of the main column, above the course completion
-card, and a competency summary at the top of the right column, above the
-certificate status panel.  The main-column panel shows the course's competency
-criteria, grouped by taxonomy, and renders nothing for a course without them.
-The summary is still a placeholder, and appears on every course's Progress tab.
+progress panel at the top of the main column, and a competency summary at the
+top of the right column, above the certificate status panel.  The main-column
+panel shows the course's competency criteria, grouped by taxonomy, and renders
+nothing for a course without them.  Depending on the ``PROGRESS_PANEL_PLACEMENT``
+setting (see Configuration), it either replaces Learning's Course completion and
+Grades cards or sits above them.  The summary is still a placeholder, and
+appears on every course's Progress tab.
 
 This package is a `frontend-base`_ application: a library that plugs into
 the Open edX frontend shell rather than a standalone webpack-bundled MFE.
@@ -192,7 +194,62 @@ second applying to every app on the site and the third to this app
 alone; in edx-platform they arrive as ``MFE_CONFIG`` and
 ``MFE_CONFIG_OVERRIDES['<app>']``.  See `ADR 0017`_.
 
-The app does not read any configuration values yet.
+The app reads one setting.
+
+``PROGRESS_PANEL_PLACEMENT``
+  Where the competency panel goes on the Progress tab: ``replacement``, the
+  default, or ``above``.  The value is trimmed and compared without regard to
+  case, and anything other than ``above`` behaves as ``replacement``.
+
+  ``replacement``
+    In a course that has competency criteria, the panel takes the place of two
+    of Learning's cards, because neither accurately describes a learner's
+    progress in such a course.  Learners in these courses no longer see:
+
+    - the Course completion card, which shows how much of the course content
+      the learner has completed;
+    - the Grades card, which shows the current grade against the passing
+      grade, the letter-grade ranges, credit eligibility, and the upgrade
+      prompt for audit learners.
+
+    In a course without criteria, or when the criteria request fails, both
+    cards show as usual.  In every course, both cards stay hidden until the
+    criteria request succeeds or fails, so that they never appear and then
+    disappear while the criteria load.  If the course has criteria but the
+    panel cannot be shown, for example because the course outline fails to
+    load, the cards' place stays empty.
+
+  ``above``
+    Both cards always show.  In a course with criteria, the panel appears
+    above the Course completion card.
+
+  With either value, the Grade summary and Detailed grades sections below the
+  cards, and any certificate status message between them, are unchanged.
+
+To set it without Tutor, put it in the ``config`` of this app in the site
+config's ``apps``:
+
+.. code-block:: tsx
+
+    apps: [
+      // ...
+      { ...competenciesApp, config: { PROGRESS_PANEL_PLACEMENT: 'above' } },
+    ],
+
+On a Tutor site, `openedx-core issue 828`_ plans a tutor-mfe setting that
+chooses the value.  That issue is open and the setting does not exist yet.
+
+In ``replacement``, the app replaces the layout of two Learning slots,
+``org.openedx.frontend.slot.learning.progressTabCourseCompletion.v1`` and
+``org.openedx.frontend.slot.learning.progressTabCourseGrade.v1``.  A slot has
+one layout.  If another app also replaces the layout of either slot, the app
+listed later in ``apps`` wins, which is the rule frontend-base intends for
+layout replacements (see `ADR 0011`_).  A site with another app that replaces
+the layout of either slot should use ``above``.
+
+.. _openedx-core issue 828: https://github.com/openedx/openedx-core/issues/828
+
+.. _ADR 0011: https://github.com/openedx/frontend-base/blob/main/docs/decisions/0011-no-slot-wrapping-operation.rst
 
 .. _ADR 0017: https://github.com/openedx/frontend-base/blob/main/docs/decisions/0017-bundled-app-config-defaults.rst
 

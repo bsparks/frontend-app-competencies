@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import MockAdapter from 'axios-mock-adapter';
 import { getAuthenticatedHttpClient, getSiteConfig, initializeMockApp } from '@openedx/frontend-base';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { appId } from '@src/constants';
 import type { RawCompetency } from '@src/data/types';
 
-import { useCompetencyCards, useCourseCompetencyCriteria } from './apiHooks';
+import { useCompetencyCards, useCompetencyCriteriaState, useCourseCompetencyCriteria } from './apiHooks';
 import {
   bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
 } from '@src/tests/competencyFixtures';
@@ -115,7 +115,7 @@ describe('competency card hooks', () => {
     expect(requestsTo(otherOutlineUrl)).toHaveLength(1);
   });
 
-  it('retries a 500 on the criteria request three times and logs once', async () => {
+  it('retries a 500 on the criteria request once and logs once', async () => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
     axiosMock.onGet(criteriaUrl).reply(500);
 
@@ -124,7 +124,7 @@ describe('competency card hooks', () => {
     await waitFor(() => expect(loggingService.logError).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(result.current).toEqual({ sections: [], isReady: false });
-    expect(requestsTo(criteriaUrl)).toHaveLength(4);
+    expect(requestsTo(criteriaUrl)).toHaveLength(2);
     expect(loggingService.logError).toHaveBeenCalledTimes(1);
   });
 
@@ -198,5 +198,182 @@ describe('competency card hooks', () => {
 
     expect(loggingService.logError).toHaveBeenCalledWith(error, undefined);
     expect(loggingService.logError).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useCompetencyCriteriaState', () => {
+  const courseId = 'course-v1:Org1+Python100+Fall2026';
+  const usageKey = 'block-v1:Org1+Python100+Fall2026+type@sequential+block@s1';
+  let axiosMock: MockAdapter;
+  let queryClient: QueryClient;
+  let criteriaUrl: string;
+
+  const criteriaBody = makeResponse({
+    taxonomies: [{ id: 1, name: 'Python' }],
+    competencies: [makeCompetency(1, 1, ['Root Cause Analysis'])],
+    groups: makeGroupChain([1]),
+    criteria: [{
+      id: 1, group_id: bottomTierGroupId(1), object_id: usageKey, rule_type: 'Grade', rule_payload: gradeRule('gte', 0.75),
+    }],
+  });
+
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+
+  beforeEach(() => {
+    initializeMockApp();
+    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+    queryClient = new QueryClient();
+    criteriaUrl = `${getSiteConfig().lmsBaseUrl}/api/cbe/v1/courses/${courseId}/criteria/`;
+  });
+
+  afterEach(() => {
+    onlineManager.setOnline(true);
+    axiosMock.restore();
+    queryClient.clear();
+  });
+
+  const requestsTo = (url: string) => axiosMock.history.get.filter(request => request.url === url);
+
+  it('is loading until the criteria request answers', async () => {
+    axiosMock.onGet(criteriaUrl).reply(200, criteriaBody);
+
+    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+
+    expect(result.current).toBe('loading');
+    await waitFor(() => expect(result.current).toBe('present'));
+  });
+
+  it('is absent when the response has none', async () => {
+    axiosMock.onGet(criteriaUrl).reply(200, makeResponse({}));
+
+    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+
+    await waitFor(() => expect(result.current).toBe('absent'));
+  });
+
+  it.each([404, 403])('is absent when the request fails with %s', async (status) => {
+    axiosMock.onGet(criteriaUrl).reply(status);
+
+    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+
+    await waitFor(() => expect(result.current).toBe('absent'));
+    expect(requestsTo(criteriaUrl)).toHaveLength(1);
+  });
+
+  const flushTimers = () => act(() => new Promise(resolve => setTimeout(resolve, 0)));
+  const reconnect = () => act(() => {
+    onlineManager.setOnline(false);
+    onlineManager.setOnline(true);
+  });
+
+  it('stays absent while a failed request is refetched on reconnect', async () => {
+    axiosMock.onGet(criteriaUrl).reply(404);
+    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+    await waitFor(() => expect(result.current).toBe('absent'));
+
+    let release = () => {};
+    axiosMock.onGet(criteriaUrl).reply(() => new Promise(resolve => {
+      release = () => resolve([404, {}]);
+    }));
+    reconnect();
+    await waitFor(() => expect(requestsTo(criteriaUrl)).toHaveLength(2));
+    await flushTimers();
+
+    expect(requestsTo(criteriaUrl)).toHaveLength(2);
+    expect(result.current).toBe('absent');
+
+    release();
+    await flushTimers();
+  });
+
+  it('is absent from the first render when remounted after a failed request', async () => {
+    axiosMock.onGet(criteriaUrl).reply(404);
+    const first = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+    await waitFor(() => expect(first.result.current).toBe('absent'));
+    first.unmount();
+
+    const states: string[] = [];
+    renderHook(() => {
+      const state = useCompetencyCriteriaState(courseId);
+      states.push(state);
+      return state;
+    }, { wrapper });
+    await flushTimers();
+
+    expect(states[0]).toBe('absent');
+  });
+
+  it('becomes present when a later request returns criteria after a failure', async () => {
+    axiosMock.onGet(criteriaUrl).reply(404);
+    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+    await waitFor(() => expect(result.current).toBe('absent'));
+
+    axiosMock.onGet(criteriaUrl).reply(200, criteriaBody);
+    reconnect();
+
+    await waitFor(() => expect(result.current).toBe('present'));
+  });
+
+  it('stays absent while a failed request is refetched by an invalidation', async () => {
+    axiosMock.onGet(criteriaUrl).reply(404);
+    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+    await waitFor(() => expect(result.current).toBe('absent'));
+
+    let release = () => {};
+    axiosMock.onGet(criteriaUrl).reply(() => new Promise(resolve => {
+      release = () => resolve([404, {}]);
+    }));
+    act(() => {
+      queryClient.invalidateQueries();
+    });
+    await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+
+    expect(requestsTo(criteriaUrl)).toHaveLength(2);
+    expect(result.current).toBe('absent');
+
+    release();
+    await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+  });
+
+  it('is absent after a 500, with two requests in total', async () => {
+    queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
+    axiosMock.onGet(criteriaUrl).reply(500);
+
+    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+
+    await waitFor(() => expect(result.current).toBe('absent'));
+    expect(requestsTo(criteriaUrl)).toHaveLength(2);
+  });
+
+  it.each([
+    ['present', criteriaBody],
+    ['absent', makeResponse({})],
+  ] as const)('stays %s when the cached criteria fail to refetch', async (state, body) => {
+    axiosMock.onGet(criteriaUrl).reply(200, body);
+    const { result } = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+    await waitFor(() => expect(result.current).toBe(state));
+
+    axiosMock.onGet(criteriaUrl).reply(404);
+    await act(() => queryClient.refetchQueries());
+    // The query client hands updates to React on a timer, so wait a tick for them.
+    await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+
+    expect(requestsTo(criteriaUrl)).toHaveLength(2);
+    expect(queryClient.getQueryState([appId, 'courseCriteria', courseId])?.status).toBe('error');
+    expect(result.current).toBe(state);
+  });
+
+  it('adds no request to the one the panel makes', async () => {
+    axiosMock.onGet(criteriaUrl).reply(200, makeResponse({}));
+
+    const panel = renderHook(() => useCompetencyCards(courseId), { wrapper });
+    const state = renderHook(() => useCompetencyCriteriaState(courseId), { wrapper });
+
+    await waitFor(() => expect(state.result.current).toBe('absent'));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(panel.result.current.isReady).toBe(false);
+    expect(requestsTo(criteriaUrl)).toHaveLength(1);
   });
 });

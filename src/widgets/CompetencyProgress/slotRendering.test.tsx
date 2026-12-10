@@ -56,20 +56,6 @@ describe('CompetencyProgress widgets rendered through their slots', () => {
     expectNoUnexpectedConsoleErrors(unexpectedErrors);
   });
 
-  it('puts the panel before the default content of the main column slot', async () => {
-    axiosMock.onGet(criteriaUrl).reply(200, criteriaResponse);
-    axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
-
-    renderWithProviders(
-      <Slot id={progressTabCourseCompletionSlotId} courseId={courseId} enableProgressGraph>
-        <div data-testid="default-content" />
-      </Slot>,
-    );
-
-    const heading = await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
-    expectBefore(heading, screen.getByTestId('default-content'));
-  });
-
   it('puts the summary before the default content of the side panel slot', () => {
     render(
       <Slot id={progressTabCertificateStatusSidePanelSlotId} courseId={courseId}>

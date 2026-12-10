@@ -5,7 +5,7 @@ import { appId } from '@src/constants';
 
 import { getCourseCompetencyCriteria, getCourseOutline } from './api';
 import { buildCompetencyCards } from './buildCompetencyCards';
-import { shouldRetryQuery, useQueryErrorLogging } from './queryErrorLogging';
+import { shouldRetryCriteriaQuery, shouldRetryQuery, useQueryErrorLogging } from './queryErrorLogging';
 import type { CourseCriteriaResponse, CourseOutline, TaxonomySection } from './types';
 
 const queryOptions = {
@@ -24,9 +24,30 @@ export const useCourseCompetencyCriteria = (courseId: string): UseQueryResult<Co
   useQueryErrorLogging();
   return useQuery({
     ...queryOptions,
+    retry: shouldRetryCriteriaQuery,
     queryKey: [appId, 'courseCriteria', courseId],
     queryFn: () => getCourseCompetencyCriteria(courseId),
   });
+};
+
+export type CompetencyCriteriaState = 'loading' | 'present' | 'absent';
+
+/**
+ * Whether the course's competency criteria are known to exist.
+ *
+ * `loading` until the criteria request settles; then `present` or `absent` by the criteria data.
+ * A failed request with no data is `absent`. Once a request for the course has failed, the state
+ * stays `absent` while a later request for it is pending, and becomes `present` only if a later
+ * request returns criteria. Cached data stays authoritative when a background refetch fails.
+ * Shares the criteria query, so it adds no request.
+ */
+export const useCompetencyCriteriaState = (courseId: string): CompetencyCriteriaState => {
+  const { data, isError, errorUpdateCount } = useCourseCompetencyCriteria(courseId);
+  if (data !== undefined) {
+    return hasCompetencyCriteria(data) ? 'present' : 'absent';
+  }
+  // A fetch resets a query without data to pending and drops its error, but keeps the count.
+  return isError || errorUpdateCount > 0 ? 'absent' : 'loading';
 };
 
 /** Loads the course outline on the shell's query client; waits until `enabled`. */
