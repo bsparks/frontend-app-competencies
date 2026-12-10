@@ -424,6 +424,8 @@ describe('useCompetencyStatuses', () => {
     queryClient.clear();
   });
 
+  // Requests that fail retry at once, so a failure settles without waiting out the backoff.
+  const makeFastRetryClient = () => new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
   const requestsTo = (url: string) => axiosMock.history.get.filter(request => request.url === url);
   const requestsStartingWith = (url: string) => axiosMock.history.get.filter(request => request.url?.startsWith(url));
   const flushTimers = () => act(() => new Promise(resolve => setTimeout(resolve, 0)));
@@ -434,8 +436,11 @@ describe('useCompetencyStatuses', () => {
     axiosMock.onGet(progressUrl).reply(200, progressBody);
   };
 
-  it('requests nothing but the criteria when the course has none', async () => {
-    axiosMock.onGet(criteriaUrl).reply(200, makeResponse({}));
+  it.each([
+    ['the course has none', () => axiosMock.onGet(criteriaUrl).reply(200, makeResponse({}))],
+    ['the criteria request fails', () => axiosMock.onGet(criteriaUrl).reply(404)],
+  ])('requests nothing but the criteria when %s', async (_name, answer) => {
+    answer();
 
     const { result } = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
 
@@ -444,17 +449,6 @@ describe('useCompetencyStatuses', () => {
     await flushTimers();
     expect(result.current).toEqual({ isPending: false, statuses: null });
     expect(requestsTo(criteriaUrl)).toHaveLength(1);
-    expect(axiosMock.history.get).toHaveLength(1);
-  });
-
-  it('requests nothing but the criteria when the criteria request fails', async () => {
-    axiosMock.onGet(criteriaUrl).reply(404);
-
-    const { result } = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
-
-    await waitFor(() => expect(result.current.isPending).toBe(false));
-    await flushTimers();
-    expect(result.current.statuses).toBeNull();
     expect(axiosMock.history.get).toHaveLength(1);
   });
 
@@ -504,10 +498,11 @@ describe('useCompetencyStatuses', () => {
     axiosMock.onGet(outlineUrl).reply(200, outlineBody);
     axiosMock.onGet(progressUrl).reply(200, progressBody);
     axiosMock.onGet(statusesUrl).reply(500);
+    queryClient = makeFastRetryClient();
 
     const { result } = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
 
-    await waitFor(() => expect(result.current.isPending).toBe(false), { timeout: 5000 });
+    await waitFor(() => expect(result.current.isPending).toBe(false));
     expect(result.current.statuses).toBeNull();
     expect(requestsTo(statusesUrl)).toHaveLength(2);
   });
@@ -517,10 +512,11 @@ describe('useCompetencyStatuses', () => {
     axiosMock.onGet(outlineUrl).reply(200, outlineBody);
     axiosMock.onGet(statusesUrl).reply(200, statusesBody);
     axiosMock.onGet(progressUrl).reply(500);
+    queryClient = makeFastRetryClient();
 
     const { result } = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
 
-    await waitFor(() => expect(result.current.isPending).toBe(false), { timeout: 5000 });
+    await waitFor(() => expect(result.current.isPending).toBe(false));
     expect(result.current.statuses).toBeNull();
   });
 
@@ -554,19 +550,19 @@ describe('useCompetencyStatuses', () => {
     answerAll();
     axiosMock.onGet(`${statusesUrl}?learner_id=42`).reply(200, statusesBody);
     axiosMock.onGet(`${progressUrl}/42`).reply(200, progressBody);
-    axiosMock.onGet(`${statusesUrl}?learner_id=43`).reply(200, makeStatuses({ 1: 'PartiallyAttempted' }));
-    axiosMock.onGet(`${progressUrl}/43`).reply(200, progressBody);
+    axiosMock.onGet(`${statusesUrl}?learner_id=43`).reply(200, makeStatuses({ 1: 'Demonstrated' }));
+    axiosMock.onGet(`${progressUrl}/43`).reply(200, makeProgress([{ block_key: usageKey, percent_graded: 0.5 }]));
 
     const { result, rerender } = renderHook(({ id }) => useCompetencyStatuses(courseId, id), {
       wrapper,
       initialProps: { id: '42' },
     });
-    await waitFor(() => expect(result.current.statuses?.criteria.get(1)?.status).toBe('Demonstrated'));
+    await waitFor(() => expect(result.current.statuses?.criteria.get(1)?.percentGraded).toBe(0.95));
 
     rerender({ id: '43' });
 
     expect(result.current).toEqual({ isPending: true, statuses: null });
-    await waitFor(() => expect(result.current.statuses?.criteria.get(1)?.status).toBe('PartiallyAttempted'));
+    await waitFor(() => expect(result.current.statuses?.criteria.get(1)?.percentGraded).toBe(0.5));
   });
 
   it('shows no statuses when targetUserId returns to a learner within the same tick until fresh ones load', async () => {
@@ -648,6 +644,38 @@ describe('useCompetencyStatuses', () => {
 
     expect(requestsTo(statusesUrl)).toHaveLength(1);
     expect(requestsTo(progressUrl)).toHaveLength(1);
+  });
+
+  it('does not refetch on window focus', async () => {
+    answerAll();
+    const { result } = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
+    await waitFor(() => expect(result.current.statuses).not.toBeNull());
+
+    act(() => {
+      window.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('focus'));
+    });
+    await flushTimers();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    await flushTimers();
+
+    expect(requestsTo(statusesUrl)).toHaveLength(1);
+    expect(requestsTo(progressUrl)).toHaveLength(1);
+  });
+
+  it('drops the statuses and progress queries from the cache once the hook unmounts', async () => {
+    answerAll();
+    const { result, unmount } = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
+    await waitFor(() => expect(result.current.statuses).not.toBeNull());
+    const learnerQueries = () => queryClient.getQueryCache().findAll()
+      .filter(query => ['competencyStatuses', 'progressScores'].includes(query.queryKey[1] as string));
+    expect(learnerQueries()).toHaveLength(2);
+
+    unmount();
+    await flushTimers();
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    expect(learnerQueries()).toHaveLength(0);
   });
 
   it.each([

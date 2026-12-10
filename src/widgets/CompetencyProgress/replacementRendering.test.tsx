@@ -12,7 +12,7 @@ import {
   progressTabCourseGradeSlotId,
 } from '@src/constants';
 import {
-  bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeProgress, makeResponse, makeStatuses,
+  bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
 } from '@src/tests/competencyFixtures';
 import { competenciesApp } from '@src/index';
 import {
@@ -349,10 +349,6 @@ describe('CompetencyProgress placement rendered through the Progress tab slots',
     it('keeps the stock card hidden when the outline request fails', async () => {
       axiosMock.onGet(criteriaUrl).reply(200, criteriaResponse);
       axiosMock.onGet(outlineUrl).reply(500);
-      axiosMock.onGet(`${getSiteConfig().lmsBaseUrl}/api/cbe/v1/courses/${courseId}/competency-statuses/`)
-        .reply(200, makeStatuses({}));
-      axiosMock.onGet(`${getSiteConfig().lmsBaseUrl}/api/course_home/v1/progress/${courseId}`)
-        .reply(200, makeProgress([]));
 
       const { queryClient } = renderSlot(progressTabCourseCompletionSlotId, makeFastRetryClient());
 

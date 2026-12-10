@@ -318,4 +318,33 @@ describe('CompetencyCard', () => {
     expect(headingItem.textContent).toMatch(/Quiz 1.*Available/);
     expect(nestedItem.textContent).toMatch(/Quiz 2.*Partially Attempted/);
   });
+
+  it('passes the statuses to a child row and to a row nested inside it', () => {
+    const groupsFor = (criterionId: number, title: string) => {
+      const result = groups(0.8, title);
+      result.groups[0].ruleBoxes[0].subsections[0].criterionId = criterionId;
+      return result;
+    };
+    renderCard(
+      {
+        breadcrumb: [],
+        heading: node(['Skills'], {
+          tagId: 1, hasCriteria: true, groups: groupsFor(1, 'Quiz 1'),
+          children: [node(['Skills', 'Writing'], {
+            tagId: 2, hasCriteria: true, groups: groupsFor(2, 'Quiz 2'),
+            children: [node(['Skills', 'Writing', 'Essays'], { tagId: 3, hasCriteria: true, groups: groupsFor(3, 'Quiz 3') })],
+          })],
+        }),
+      },
+      new Map<number, CriterionStatus>([
+        [1, { status: 'Available', percentGraded: null }],
+        [2, { status: 'PartiallyAttempted', percentGraded: null }],
+        [3, { status: 'AttemptedNotDemonstrated', percentGraded: null }],
+      ]),
+    );
+    const [headingItem, childItem, grandchildItem] = screen.getAllByRole('listitem');
+    expect(headingItem.textContent).toMatch(/Quiz 1.*Available/);
+    expect(childItem.textContent).toMatch(/Quiz 2.*Partially Attempted/);
+    expect(grandchildItem.textContent).toMatch(/Quiz 3.*Not Demonstrated/);
+  });
 });
