@@ -148,8 +148,9 @@ export const useCompetencyStatuses = (
   const stored = useStoredStatuses(courseId, targetUserId, hasCriteria);
   const progress = useProgressScores(courseId, targetUserId, hasCriteria);
 
-  // A query dropped by `gcTime: 0` is removed on a timer, so a remount or a key switch back in the
-  // same tick can still find earlier data; only data fetched since this observer started counts.
+  // `gcTime: 0` removes a query on a timer, so a remount, or a switch back to an earlier key, in the
+  // same tick can still find that query's earlier data. Only data fetched since this hook started
+  // on the current key counts.
   const freshData = <T,>(query: UseQueryResult<T>): T | undefined => (
     query.isFetchedAfterMount && query.isSuccess ? query.data : undefined
   );

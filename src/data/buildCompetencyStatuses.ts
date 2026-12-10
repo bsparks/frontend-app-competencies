@@ -8,23 +8,23 @@ import type {
 
 const STORED_STATUSES: readonly string[] = ['PartiallyAttempted', 'AttemptedNotDemonstrated', 'Demonstrated'];
 
-/** The `show_correctness` value of a subsection whose individual results are hidden but whose grade is not. */
+/**
+ * The `show_correctness` value that hides a subsection's individual results but not its grade. The
+ * platform's Progress API already leaves such subsections out; this check keeps them hidden if it stops.
+ */
 const NEVER_BUT_INCLUDE_GRADE = 'never_but_include_grade';
 
 /**
  * Joins the criteria, the outline, the recorded statuses, and the Progress API scores into the
  * status each named subsection row shows, keyed by criterion id.
  *
- * Only a criterion whose subsection is in `outline` gets an entry. A subsection that has not
- * started at `now` reads "Available". A subsection that is missing from `progress`, whose
- * `show_grades` is false, or whose `show_correctness` is `never_but_include_grade` (individual
- * results hidden, overall grade shown) also reads "Available" with no score, whatever the
- * recorded status.
- * Otherwise the recorded status is used, and only Demonstrated carries a score. A criterion with
- * an unknown recorded status gets no entry only when its row is released, listed in `progress`,
- * and not hidden; the distinct unknown values of such rows are reported once with `logError`.
- * When `progress` lists subsections and none matches a released named row, one error is reported
- * as well.
+ * Only a criterion whose subsection is in `outline` gets an entry. The entry reads "Available"
+ * with no score, whatever the recorded status, when the subsection has not started at `now`, is
+ * missing from `progress`, has `show_grades` false, or has `show_correctness`
+ * `never_but_include_grade`. Otherwise the recorded status is used, and only Demonstrated carries
+ * a score; an unknown recorded status gives no entry, and the distinct unknown values are
+ * reported once with `logError`. When `progress` lists subsections and none matches a released
+ * named row, one error is reported as well.
  */
 export const buildCompetencyStatuses = (
   criteria: CourseCriteriaResponse,
