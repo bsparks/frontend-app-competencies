@@ -1,6 +1,6 @@
 import { IntlProvider } from '@openedx/frontend-base';
 import { render, screen, within } from '@testing-library/react';
-import type { CardNode, CompetencyCardData, TagGroups } from '@src/data/types';
+import type { CardNode, CompetencyCardData, CriterionStatus, TagGroups } from '@src/data/types';
 import {
   collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors, stubResizeObserver,
 } from '@src/tests/libraryTestNoise';
@@ -28,8 +28,8 @@ const node = (path: string[], overrides: Partial<CardNode> = {}): CardNode => ({
   path, name: path[path.length - 1], tagId: 100, hasCriteria: false, groups: null, children: [], ...overrides,
 });
 
-const renderCard = (card: CompetencyCardData) => render(
-  <IntlProvider locale="en"><CompetencyCard card={card} /></IntlProvider>,
+const renderCard = (card: CompetencyCardData, statuses?: Map<number, CriterionStatus>) => render(
+  <IntlProvider locale="en"><CompetencyCard card={card} statuses={statuses} /></IntlProvider>,
 );
 
 const follows = (first: HTMLElement, second: HTMLElement) => (
@@ -296,5 +296,26 @@ describe('CompetencyCard', () => {
       }),
     });
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('passes the statuses to the heading\'s list and to a nested tag\'s list', () => {
+    const nestedGroups = groups(0.9, 'Quiz 2');
+    nestedGroups.groups[0].ruleBoxes[0].subsections[0].criterionId = 2;
+    renderCard(
+      {
+        breadcrumb: [],
+        heading: node(['Skills'], {
+          tagId: 1, hasCriteria: true, groups: groups(),
+          children: [node(['Skills', 'Writing'], { tagId: 2, hasCriteria: true, groups: nestedGroups })],
+        }),
+      },
+      new Map<number, CriterionStatus>([
+        [1, { status: 'Available', percentGraded: null, masked: false }],
+        [2, { status: 'PartiallyAttempted', percentGraded: null, masked: false }],
+      ]),
+    );
+    const [headingItem, nestedItem] = screen.getAllByRole('listitem');
+    expect(headingItem.textContent).toMatch(/Quiz 1.*Available/);
+    expect(nestedItem.textContent).toMatch(/Quiz 2.*Partially Attempted/);
   });
 });

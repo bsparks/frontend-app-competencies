@@ -1,6 +1,6 @@
 import { IntlProvider } from '@openedx/frontend-base';
 import { render, screen, within } from '@testing-library/react';
-import type { CriteriaGroup, RuleBox, Subsection, TagGroups } from '@src/data/types';
+import type { CriteriaGroup, CriterionStatus, RuleBox, Subsection, TagGroups } from '@src/data/types';
 import CriteriaGroupList from './CriteriaGroupList';
 
 const grade = (value: number) => ({ ruleType: 'Grade', rulePayload: { op: 'gte', value, scale: 'percent' } });
@@ -12,8 +12,12 @@ const box = (key: string, value: number, subsections: Subsection[], hiddenCount 
 );
 const group = (id: number, requires: 'all' | 'any', ruleBoxes: RuleBox[]): CriteriaGroup => ({ id, requires, ruleBoxes });
 
-const renderList = (tagGroups: TagGroups) => render(
-  <IntlProvider locale="en"><CriteriaGroupList tagGroups={tagGroups} /></IntlProvider>,
+const renderList = (tagGroups: TagGroups, statuses?: Map<number, CriterionStatus>) => render(
+  <IntlProvider locale="en"><CriteriaGroupList tagGroups={tagGroups} statuses={statuses} /></IntlProvider>,
+);
+
+const status = (value: CriterionStatus['status'], percentGraded: number | null = null): CriterionStatus => (
+  { status: value, percentGraded, masked: false }
 );
 
 describe('CriteriaGroupList', () => {
@@ -50,13 +54,13 @@ describe('CriteriaGroupList', () => {
         group(2, 'all', [box('c', 0.8, [sub(4, 'Quiz 4'), sub(5, 'Quiz 5')])]),
       ],
     });
-    ['Quiz 1', 'Quiz 2', 'Quiz 3', 'Quiz 4'].forEach(title => expect(screen.getByText(title)).toHaveClass('border-bottom'));
-    expect(screen.getByText('Quiz 5')).not.toHaveClass('border-bottom');
+    ['Quiz 1', 'Quiz 2', 'Quiz 3', 'Quiz 4'].forEach(title => expect(screen.getByText(title).closest('li')).toHaveClass('border-bottom'));
+    expect(screen.getByText('Quiz 5').closest('li')).not.toHaveClass('border-bottom');
   });
 
   it('leaves the hidden-subsections note, when it ends the last list, without a bottom border', () => {
     renderList({ separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')], 2)])] });
-    expect(screen.getByText('Quiz 1')).toHaveClass('border-bottom');
+    expect(screen.getByText('Quiz 1').closest('li')).toHaveClass('border-bottom');
     expect(screen.getByText('2 more subsections that aren\'t visible to you')).not.toHaveClass('border-bottom');
   });
 
@@ -232,5 +236,68 @@ describe('CriteriaGroupList', () => {
       'at 70% or better',
     ].forEach(text => expect(screen.getByText(text)).toHaveClass('text-break'));
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  describe('status ovals', () => {
+    it('shows no oval when no statuses are passed', () => {
+      renderList({ separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')])])] });
+      expect(screen.getByRole('listitem').textContent).toBe('Quiz 1');
+    });
+
+    it('shows the oval after the title in the row of its criterion', () => {
+      renderList(
+        { separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')])])] },
+        new Map([[1, status('PartiallyAttempted')]]),
+      );
+      const item = screen.getByRole('listitem');
+      expect(item).toHaveTextContent('Quiz 1');
+      expect(within(item).getByText('Partially Attempted')).toBeInTheDocument();
+      const text = item.textContent as string;
+      expect(text.indexOf('Quiz 1')).toBeLessThan(text.indexOf('Partially Attempted'));
+    });
+
+    it('shows the score of a Demonstrated row', () => {
+      renderList(
+        { separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')])])] },
+        new Map([[1, status('Demonstrated', 0.95)]]),
+      );
+      expect(screen.getByRole('listitem').textContent).toMatch(/Quiz 1.*Demonstrated.*95%/);
+    });
+
+    it('shows no oval on a row without an entry while others have one', () => {
+      renderList(
+        { separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1'), sub(2, 'Quiz 2')])])] },
+        new Map([[1, status('Available')]]),
+      );
+      const [first, second] = screen.getAllByRole('listitem');
+      expect(first).toHaveTextContent('Available');
+      expect(second.textContent).toBe('Quiz 2');
+    });
+
+    it('shows no oval on the placeholder row', () => {
+      renderList(
+        { separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')], 2)])] },
+        new Map([[1, status('Available')]]),
+      );
+      const [, placeholder] = screen.getAllByRole('listitem');
+      expect(placeholder.textContent).toBe('2 more subsections that aren\'t visible to you');
+    });
+
+    it('shows each row its own criterion status when one subsection sits under two rule boxes', () => {
+      renderList(
+        {
+          separator: 'AND',
+          groups: [group(1, 'all', [
+            box('a', 0.8, [sub(1, 'Quiz 1', 'same-key')]),
+            box('b', 0.9, [sub(2, 'Quiz 1', 'same-key')]),
+          ])],
+        },
+        new Map([[1, status('Demonstrated', 0.9)], [2, status('AttemptedNotDemonstrated')]]),
+      );
+      const [first, second] = screen.getAllByRole('listitem');
+      expect(first.textContent).toMatch(/Quiz 1.*Demonstrated.*90%/);
+      expect(second.textContent).toMatch(/Quiz 1.*Not Demonstrated/);
+      expect(second.textContent).not.toMatch(/Demonstrated.*Demonstrated/);
+    });
   });
 });

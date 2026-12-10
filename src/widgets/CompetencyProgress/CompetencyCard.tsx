@@ -1,7 +1,7 @@
 import { useIntl } from '@openedx/frontend-base';
 import { Card, Icon } from '@openedx/paragon';
 import { createElement, Fragment } from 'react';
-import type { CardNode, CompetencyCardData } from '@src/data/types';
+import type { CardNode, CompetencyCardData, CriterionStatus } from '@src/data/types';
 import CompetencyIcon from './CompetencyIcon';
 import CriteriaGroupList from './CriteriaGroupList';
 import messages from './messages';
@@ -28,7 +28,11 @@ const CompetencyMarker = () => {
  * has any. `depth` is 0 for the card heading's children, and `isDivided` draws a divider above
  * the row.
  */
-const CompetencyRow = ({ node, depth, isDivided }: { node: CardNode; depth: number; isDivided: boolean }) => (
+const CompetencyRow = (
+  { node, depth, isDivided, statuses }: {
+    node: CardNode; depth: number; isDivided: boolean; statuses?: Map<number, CriterionStatus>;
+  },
+) => (
   <div className={`${depth === 0 ? 'px-3 ' : ''}py-2${isDivided ? ' border-top' : ''}`}>
     {createElement(
       `h${Math.min(FIRST_ROW_HEADING_LEVEL + depth, MAX_HEADING_LEVEL)}`,
@@ -38,7 +42,7 @@ const CompetencyRow = ({ node, depth, isDivided }: { node: CardNode; depth: numb
         <span className="text-break">{node.name}</span>
       </span>,
     )}
-    {node.groups !== null && <CriteriaGroupList tagGroups={node.groups} />}
+    {node.groups !== null && <CriteriaGroupList tagGroups={node.groups} statuses={statuses} />}
     {node.children.length > 0 && (
       <div className="pl-4">
         {node.children.map((child, index) => (
@@ -46,6 +50,7 @@ const CompetencyRow = ({ node, depth, isDivided }: { node: CardNode; depth: numb
             key={child.tagId}
             node={child}
             depth={depth + 1}
+            statuses={statuses}
             // A row with no groups of its own has nothing between its pill and its first nested row.
             isDivided={index > 0 || node.groups !== null}
           />
@@ -61,9 +66,10 @@ const CompetencyRow = ({ node, depth, isDivided }: { node: CardNode; depth: numb
  * requirement groups, and a nested row for each competency beneath it.
  *
  * The heading carries the competency icon only when that competency has requirements of its
- * own in the course. No name is a link.
+ * own in the course. No name is a link. `statuses`, keyed by criterion id, adds a status oval to
+ * each subsection row that has an entry.
  */
-const CompetencyCard = ({ card }: { card: CompetencyCardData }) => {
+const CompetencyCard = ({ card, statuses }: { card: CompetencyCardData; statuses?: Map<number, CriterionStatus> }) => {
   const { breadcrumb, heading } = card;
 
   return (
@@ -88,7 +94,7 @@ const CompetencyCard = ({ card }: { card: CompetencyCardData }) => {
       </div>
       {heading.groups !== null && (
         <div className="px-3 py-2">
-          <CriteriaGroupList tagGroups={heading.groups} />
+          <CriteriaGroupList tagGroups={heading.groups} statuses={statuses} />
         </div>
       )}
       {heading.children.map((child, index) => (
@@ -96,6 +102,7 @@ const CompetencyCard = ({ card }: { card: CompetencyCardData }) => {
           key={child.tagId}
           node={child}
           depth={0}
+          statuses={statuses}
           isDivided={index > 0 || heading.groups !== null}
         />
       ))}
