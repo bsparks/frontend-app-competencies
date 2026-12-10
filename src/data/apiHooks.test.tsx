@@ -586,12 +586,10 @@ describe('useCompetencyStatuses', () => {
     await waitFor(() => expect(result.current.statuses?.criteria.get(1)?.status).toBe('AttemptedNotDemonstrated'));
   });
 
-  // Waits 5 ms before the unmount, so the first mount's data is strictly older than the remount.
   const mountAndUnmountAfterSuccess = async () => {
     answerAll();
     const first = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
     await waitFor(() => expect(first.result.current.statuses).not.toBeNull());
-    await new Promise(resolve => setTimeout(resolve, 5));
     first.unmount();
   };
 
