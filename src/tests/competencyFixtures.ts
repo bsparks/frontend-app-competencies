@@ -1,5 +1,6 @@
 import type {
-  CourseCriteriaResponse, CourseOutline, RawCompetency, RawGroup, RawLineageEntry,
+  CompetencyStatusesResponse, CourseCriteriaResponse, CourseOutline, ProgressScoresResponse, RawCompetency, RawGroup,
+  RawLineageEntry,
 } from '@src/data/types';
 
 /** Builds a criteria response; any list left out is empty. */
@@ -11,12 +12,40 @@ export const makeResponse = (parts: Partial<CourseCriteriaResponse>): CourseCrit
   ...parts,
 });
 
-/** Builds an outline with one section that lists the given usage keys, in insertion order. */
-export const makeOutline = (titlesByUsageKey: Record<string, string>): CourseOutline => ({
+/**
+ * Builds an outline with one section that lists the given usage keys, in insertion order. A usage key
+ * named in `effectiveStarts` gets that `effective_start`.
+ */
+export const makeOutline = (
+  titlesByUsageKey: Record<string, string>,
+  effectiveStarts: Record<string, string | null> = {},
+): CourseOutline => ({
   sections: [{ id: 'section-1', title: 'Section 1', sequence_ids: Object.keys(titlesByUsageKey) }],
   sequences: Object.fromEntries(
-    Object.entries(titlesByUsageKey).map(([usageKey, title]) => [usageKey, { title }]),
+    Object.entries(titlesByUsageKey).map(([usageKey, title]) => [
+      usageKey,
+      usageKey in effectiveStarts ? { title, effective_start: effectiveStarts[usageKey] } : { title },
+    ]),
   ),
+});
+
+/** Builds a statuses response with one stored criterion status for each given criterion id. */
+export const makeStatuses = (byCriterionId: Record<number, string>): CompetencyStatusesResponse => ({
+  student_competency_statuses: [],
+  student_competency_criteria_statuses: Object.entries(byCriterionId).map(
+    ([criterionId, status]) => ({ criterion_id: Number(criterionId), status }),
+  ),
+});
+
+/** Builds a progress response with every given subsection in one section; defaults are a score of 0, grades shown. */
+export const makeProgress = (
+  subsections: { block_key: string; percent_graded?: number; show_grades?: boolean }[],
+): ProgressScoresResponse => ({
+  section_scores: [{
+    subsections: subsections.map(({ block_key, percent_graded = 0, show_grades = true }) => ({
+      block_key, percent_graded, show_grades,
+    })),
+  }],
 });
 
 /** Builds the payload of a percent Grade rule. */

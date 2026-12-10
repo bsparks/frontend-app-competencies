@@ -12,7 +12,7 @@ const childrenOf = (groups: RawGroup[], parentId: number) => (
 );
 
 /** Maps each usage key in the outline to its title and its position in outline order. */
-const indexOutline = (outline: CourseOutline) => {
+export const indexOutline = (outline: CourseOutline) => {
   const index = new Map<string, { title: string; position: number }>();
   outline.sections.forEach(section => {
     section.sequence_ids.forEach(usageKey => {

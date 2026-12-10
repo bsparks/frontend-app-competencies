@@ -47,7 +47,16 @@ export interface CourseCriteriaResponse {
 
 export interface CourseOutline {
   sections: { id: string; title: string; sequence_ids: string[] }[];
-  sequences: Record<string, { title: string }>;
+  sequences: Record<string, { title: string; effective_start?: string | null }>;
+}
+
+export interface CompetencyStatusesResponse {
+  student_competency_statuses: unknown[];
+  student_competency_criteria_statuses: { criterion_id: number; status: string }[];
+}
+
+export interface ProgressScoresResponse {
+  section_scores: { subsections: { block_key: string; percent_graded: number; show_grades: boolean }[] }[];
 }
 
 // View model built from the raw responses.
@@ -86,4 +95,14 @@ export interface CompetencyCardData {
 }
 export interface TaxonomySection {
   taxonomyId: number; name: string; cards: CompetencyCardData[];
+}
+
+/** The status an oval shows. `Available` is display-only: the server never stores it. */
+export type DisplayStatus = 'Available' | 'PartiallyAttempted' | 'AttemptedNotDemonstrated' | 'Demonstrated';
+/** What a named subsection row shows. `masked` is true when the course hides the learner's result. */
+export interface CriterionStatus {
+  status: DisplayStatus; percentGraded: number | null; masked: boolean;
+}
+export interface CompetencyStatuses {
+  criteria: Map<number, CriterionStatus>;
 }
