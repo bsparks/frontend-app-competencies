@@ -39,7 +39,7 @@ export const getCompetencyStatuses = async (
 };
 
 /**
- * Resolves to the Progress API's response, unchanged. Without `targetUserId` the response is
+ * Resolves to the Progress API's response, unchanged. Without `targetUserId` the request is
  * for the requesting user; with it, the request names that learner in the path.
  */
 export const getProgressScores = async (

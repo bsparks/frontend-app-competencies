@@ -1,8 +1,8 @@
 import React from 'react';
 
 /**
- * A dashed ring that marks a competency subsection as available. Paragon ships no
- * dashed-ring icon. It draws in `currentColor`.
+ * A dashed ring that marks a competency subsection as available, drawn in `currentColor`.
+ * Paragon ships no dashed-ring icon.
  */
 const AvailableIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
   <svg

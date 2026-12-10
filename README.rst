@@ -137,8 +137,9 @@ address: ``.../progress/<user id>``.  The summary then also shows a
 ``Learner:`` line with that ID.  This needs a version of the Learning app
 that passes ``targetUserId`` to the two slots (`frontend-app-learning pull
 request 2291 <https://github.com/openedx/frontend-app-learning/pull/2291>`__).
-With an older version, the line does not appear, and the status ovals are not
-that learner's.  To find a user ID, go to the ``/admin/auth/user/``
+With an older version, the line does not appear, and the status ovals show the
+requesting user's own statuses, not that learner's.  To find a user ID, go to
+the ``/admin/auth/user/``
 page of the LMS's Django admin and open the user.  The number in the address
 of the user's page is the ID.
 

@@ -130,11 +130,12 @@ const useProgressScores = (
  * `isPending` is true while the criteria state is undecided, and then until the outline, the
  * stored statuses, and the progress scores have each answered or failed; it is false for a course
  * without criteria. `statuses` is null unless all four requests succeeded and the joined result
- * could be built; a failure to build is logged. The statuses and scores are requested afresh on
- * every mount and every `targetUserId`. Neither the statuses nor the scores of an earlier mount,
- * including a mount that ended in the same tick, or of another learner, are ever returned: data
- * the query holds from before this mount counts as absent, and a failed request after mount
- * settles with `statuses` null.
+ * could be built; a failure to build is logged.
+ *
+ * The statuses and scores are requested afresh on every mount and for every `targetUserId`, so
+ * the result never shows another learner's data. Statuses and scores fetched before this mount
+ * count as absent, even when an earlier mount ended in the same tick, so the result never shows
+ * an earlier mount's data either. A request that fails after mount settles with `statuses` null.
  */
 export const useCompetencyStatuses = (
   courseId: string,
