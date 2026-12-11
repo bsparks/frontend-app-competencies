@@ -1,10 +1,9 @@
 // Each status sets its border, background, and text color together as literals, so a theme
-// cannot change one half of a set. The border is a full shorthand here because Paragon's
-// `.border` utility is `!important` and would override any `border-color`; a tinted pill
-// therefore does not carry `.border`, and only the untinted pill does. The name, the pipe,
-// and the status label all use the text color. Contrast of that text against the background
-// is at least 4.5:1 (8.03, 7.47, and 9.20 in the order below), measured with WCAG relative
-// luminance.
+// cannot change one half of a set. Each rule sets the whole border because Paragon's
+// `.border` utility is `!important` and would override a `border-color`, so a tinted pill
+// does not carry `.border`. The name, the pipe, and the status label all use the text color.
+// Contrast of that text against the background is at least 4.5:1 (8.03, 7.47, and 9.20 in
+// the order below), measured with WCAG relative luminance.
 .competency-tag-pill.competency-tag-pill-demonstrated {
   border: var(--pgn-size-border-width) solid #2f8f5b;
   background-color: #e6f4ec;

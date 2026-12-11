@@ -125,7 +125,8 @@ const useProgressScores = (
 };
 
 /**
- * Loads the status each named subsection row shows, and the status of each competency tag, for the requesting user or for `targetUserId`.
+ * Loads the status each named subsection row shows, and the status of each competency tag, for
+ * the requesting user or for `targetUserId`.
  *
  * `isPending` is true while the criteria state is undecided, and then until the outline, the
  * recorded statuses, and the progress scores have each answered or failed; it is false for a course

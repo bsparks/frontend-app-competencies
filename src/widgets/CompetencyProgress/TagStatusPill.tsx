@@ -12,8 +12,8 @@ const STATUS_CLASS: Record<TagDisplayStatus, string> = {
 
 /**
  * An outlined pill in a competency's tag row: the competency icon and the name, which wraps
- * rather than truncates. With a `status`, the pill is tinted for it and also shows a hidden
- * pipe and the status label as visible text. Without one, it is the plain, untinted pill.
+ * rather than truncates. With a `status`, the pill is tinted for it and also shows a pipe,
+ * hidden from assistive technology, and the status label. Without one, the pill is untinted.
  */
 const TagStatusPill = ({ name, status }: { name: string; status?: TagDisplayStatus }) => {
   const intl = useIntl();

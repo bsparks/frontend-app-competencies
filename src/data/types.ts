@@ -50,6 +50,10 @@ export interface CourseOutline {
   sequences: Record<string, { title: string; effective_start?: string | null }>;
 }
 
+/**
+ * A learner's recorded status for a competency tag. `demonstrated_in_course` is the other course
+ * run where the learner demonstrated it, or null.
+ */
 export interface RawTagStatus {
   tag_id: number;
   status: string;

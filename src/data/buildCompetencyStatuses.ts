@@ -47,17 +47,26 @@ const NEVER_BUT_INCLUDE_GRADE = 'never_but_include_grade';
  * named row, one error is reported as well.
  *
  * `tags` has one entry for each id in the lineage of each competency with a usable lineage. A tag
- * Demonstrated in another course (a Demonstrated entry with a complete `demonstrated_in_course`, a
- * non-empty `course_key` and `title`) reads Demonstrated with `demonstratedInCourse` set. Otherwise
- * a masked tag reads "Available", whatever is recorded. A tag is masked when a criterion under its
- * competency's lineage has a result the learner may not see: a started named row with `show_grades`
- * false or `show_correctness` `never_but_include_grade`, or one missing from `progress` (except on
- * the staff route); or a placeholder row (not in `outline`) present in `progress` with such a
- * hidden result. Every tag in the competency's lineage is masked. An unmasked tag with no recorded
- * status reads "Available", and a recorded PartiallyAttempted or Demonstrated is used as it is. Any
- * other recorded value on an unmasked tag, including AttemptedNotDemonstrated, gives no entry, and
- * the distinct such values are reported once with `logError`. When a tag has two recorded entries,
- * the last wins; a recorded status for a tag in no lineage is ignored.
+ * is masked when a criterion of a competency whose lineage includes it has a result the learner
+ * may not see:
+ *
+ * - a started named row with `show_grades` false or `show_correctness` `never_but_include_grade`;
+ * - a started named row missing from `progress`, except on the staff route;
+ * - a placeholder row (not in `outline`) that `progress` lists with such a hidden result.
+ *
+ * Each tag reads the first of these that applies:
+ *
+ * 1. Demonstrated with `demonstratedInCourse` set, when its recorded status is Demonstrated and
+ *    its `demonstrated_in_course` has a non-empty `course_key` and `title`. The mask does not
+ *    apply.
+ * 2. "Available", when it is masked, whatever is recorded.
+ * 3. "Available", when nothing is recorded.
+ * 4. The recorded PartiallyAttempted or Demonstrated.
+ * 5. No entry, for any other recorded value, including AttemptedNotDemonstrated. The distinct
+ *    such values are reported once with `logError`.
+ *
+ * When a tag has two recorded entries, the last wins. A recorded status for a tag in no lineage
+ * is ignored.
  *
  * `isStaffRoute` (default false) is true when the page shows another user's progress.
  *
