@@ -1,6 +1,6 @@
-import { IntlProvider } from '@openedx/frontend-base';
+import { getSiteConfig, IntlProvider } from '@openedx/frontend-base';
 import { render, screen, within } from '@testing-library/react';
-import type { CardNode, CompetencyCardData, CriterionStatus, TagGroups } from '@src/data/types';
+import type { CardNode, CompetencyCardData, CriterionStatus, TagDisplayStatus, TagGroups, TagStatus } from '@src/data/types';
 import {
   collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors, stubResizeObserver,
 } from '@src/tests/libraryTestNoise';
@@ -28,9 +28,29 @@ const node = (path: string[], overrides: Partial<CardNode> = {}): CardNode => ({
   path, name: path[path.length - 1], tagId: 100, hasCriteria: false, groups: null, children: [], ...overrides,
 });
 
-const renderCard = (card: CompetencyCardData, statuses?: Map<number, CriterionStatus>) => render(
-  <IntlProvider locale="en"><CompetencyCard card={card} statuses={statuses} /></IntlProvider>,
+const renderCard = (
+  card: CompetencyCardData, statuses?: Map<number, CriterionStatus>, tagStatuses?: Map<number, TagStatus>,
+) => render(
+  <IntlProvider locale="en"><CompetencyCard card={card} statuses={statuses} tagStatuses={tagStatuses} /></IntlProvider>,
 );
+
+const st = (status: TagDisplayStatus, demonstratedInCourse: TagStatus['demonstratedInCourse'] = null): TagStatus => (
+  { status, demonstratedInCourse }
+);
+
+const communicationCard: CompetencyCardData = { breadcrumb: [], heading: node(['Communication'], { tagId: 1 }) };
+
+// Problem Solving (1) > Problem Definition (2) > Root Cause Analysis (3)
+const problemSolvingCard: CompetencyCardData = {
+  breadcrumb: [],
+  heading: node(['Problem Solving'], {
+    tagId: 1,
+    children: [node(['Problem Solving', 'Problem Definition'], {
+      tagId: 2,
+      children: [node(['Problem Solving', 'Problem Definition', 'Root Cause Analysis'], { tagId: 3 })],
+    })],
+  }),
+};
 
 const follows = (first: HTMLElement, second: HTMLElement) => (
   Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -346,5 +366,63 @@ describe('CompetencyCard', () => {
     expect(headingItem.textContent).toMatch(/Quiz 1.*Available/);
     expect(childItem.textContent).toMatch(/Quiz 2.*Partially Attempted/);
     expect(grandchildItem.textContent).toMatch(/Quiz 3.*Not Demonstrated/);
+  });
+
+  describe('tag statuses', () => {
+    const course = { courseKey: 'course-v1:OpenedX+CT101+2026', title: 'Foundations of Critical Thinking' };
+
+    it.each([
+      ['Available', 'Available'], ['PartiallyAttempted', 'Partially Attempted'], ['Demonstrated', 'Demonstrated'],
+    ] as const)('shows a %s pill inside the heading, after the name', (status, label) => {
+      renderCard(communicationCard, undefined, new Map([[1, st(status)]]));
+      const heading = screen.getByRole('heading', { level: 3 });
+      expect(heading).toHaveTextContent(`Communication${label}`);
+      expect(within(heading).getAllByText(label)).toHaveLength(1);
+      expect(heading.querySelector('.badge')).toHaveClass('flex-shrink-0');
+    });
+
+    it('shows a tag row status after a pipe, at every depth', () => {
+      renderCard(problemSolvingCard, undefined, new Map([
+        [1, st('PartiallyAttempted')], [2, st('PartiallyAttempted')], [3, st('Demonstrated')],
+      ]));
+      expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent('Problem Definition|Partially Attempted');
+      expect(screen.getByRole('heading', { level: 5 })).toHaveTextContent('Root Cause Analysis|Demonstrated');
+    });
+
+    it('shows no status on breadcrumb entries', () => {
+      renderCard(
+        { breadcrumb: ['Problem Solving'], heading: node(['Problem Solving', 'Problem Definition'], { tagId: 2 }) },
+        undefined,
+        new Map([[2, st('PartiallyAttempted')], [1, st('Demonstrated')]]),
+      );
+      expect(screen.queryByText('Demonstrated')).not.toBeInTheDocument();
+    });
+
+    it.each([['no map', undefined], ['a map without the tags', new Map<number, TagStatus>()]])(
+      'shows no pill and no pipe with %s', (_, tagStatuses) => {
+        const { container } = renderCard(problemSolvingCard, undefined, tagStatuses);
+        expect(container.querySelector('.badge')).toBeNull();
+        expect(screen.queryByText('|')).not.toBeInTheDocument();
+        expect(screen.queryByText('Available')).not.toBeInTheDocument();
+      },
+    );
+
+    it('names the other course in a line above the first row, with a new-tab link', () => {
+      renderCard(problemSolvingCard, undefined, new Map([[1, st('Demonstrated', course)]]));
+      const line = screen.getByText(/You can still complete these assignments, but they aren't required\./);
+      expect(line).toHaveTextContent(
+        /^Demonstrated in Foundations of Critical Thinking.*\. You can still complete these assignments, but they aren't required\.$/,
+      );
+      const link = screen.getByRole('link', { name: /Foundations of Critical Thinking/ });
+      expect(within(link).getByText('in a new tab')).toHaveClass('sr-only');
+      expect(link).toHaveAttribute('href', `${getSiteConfig().lmsBaseUrl}/courses/course-v1:OpenedX+CT101+2026/`);
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(follows(line, screen.getByRole('heading', { level: 4 }))).toBe(true);
+    });
+
+    it('shows no line for a heading demonstrated without another course, or for a row with one', () => {
+      renderCard(problemSolvingCard, undefined, new Map([[1, st('Demonstrated')], [2, st('Demonstrated', course)]]));
+      expect(screen.queryByText(/You can still complete/)).not.toBeInTheDocument();
+    });
   });
 });

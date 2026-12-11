@@ -13,7 +13,8 @@ export interface CompetencyProgressPanelProps {
  * Learning passes `courseId` to every widget in the slot, and `targetUserId` only from
  * frontend-app-learning PR 2291 on. With a `targetUserId` the ovals show that learner's
  * statuses; without one, the requesting user's.
- * The cards do not wait for the statuses, and a failed request leaves them without ovals.
+ * The cards do not wait for the statuses, and a failed request leaves them without ovals,
+ * tag pills' statuses, or the other-course line.
  */
 const CompetencyProgressPanel = ({ courseId, targetUserId }: CompetencyProgressPanelProps) => {
   const { sections, isReady } = useCompetencyCards(courseId);
@@ -32,7 +33,7 @@ const CompetencyProgressPanel = ({ courseId, targetUserId }: CompetencyProgressP
       {sections.map(section => (
         <Fragment key={section.taxonomyId}>
           <h2>{section.name}</h2>
-          {section.cards.map(card => <CompetencyCard key={card.heading.tagId} card={card} statuses={statuses?.criteria} />)}
+          {section.cards.map(card => <CompetencyCard key={card.heading.tagId} card={card} statuses={statuses?.criteria} tagStatuses={statuses?.tags} />)}
         </Fragment>
       ))}
     </>

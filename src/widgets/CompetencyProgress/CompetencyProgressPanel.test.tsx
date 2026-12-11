@@ -239,6 +239,9 @@ describe('CompetencyProgressPanel', () => {
   describe('status ovals', () => {
     const progress = makeProgress([{ block_key: usageKey, percent_graded: 0.95 }]);
 
+    // The criterion rows only; the heading and tag pills show their own statuses too.
+    const availableRows = () => screen.queryAllByRole('listitem').filter(row => within(row).queryByText('Available') !== null);
+
     it('shows the cards and row titles without any oval while the statuses are unanswered', async () => {
       axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
       axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
@@ -261,7 +264,7 @@ describe('CompetencyProgressPanel', () => {
       renderPanel();
 
       await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
-      await waitFor(() => expect(screen.getAllByText('Available')).toHaveLength(3));
+      await waitFor(() => expect(availableRows()).toHaveLength(3));
       const rows = screen.getAllByRole('listitem');
       expect(rows).toHaveLength(4);
       expect(rows.filter(row => /Quiz A.*Demonstrated.*95%/.test(row.textContent ?? ''))).toHaveLength(1);
@@ -285,6 +288,34 @@ describe('CompetencyProgressPanel', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
+    it('shows the heading tag status on the card heading once the statuses arrive', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
+      axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
+      axiosMock.onGet(statusesUrl).reply(200, makeStatuses({}, [
+        { tag_id: 1, status: 'Demonstrated', demonstrated_in_course: null },
+      ]));
+      axiosMock.onGet(progressUrl).reply(200, progress);
+
+      renderPanel();
+
+      const heading = await screen.findByRole('heading', { level: 3, name: /Communication/ });
+      await waitFor(() => expect(heading).toHaveTextContent('Demonstrated'));
+    });
+
+    it('shows the card headings without a status when the statuses request fails', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
+      axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
+      axiosMock.onGet(statusesUrl).reply(404);
+      axiosMock.onGet(progressUrl).reply(200, progress);
+
+      const { queryClient } = renderPanel();
+
+      await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
+      await waitFor(() => expect(requestsTo(statusesUrl)).toHaveLength(1));
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      screen.getAllByRole('heading', { level: 3 }).forEach(heading => expect(heading.querySelector('.badge')).toBeNull());
+    });
+
     it('requests the statuses of the learner named by targetUserId', async () => {
       axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
       axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
@@ -293,7 +324,7 @@ describe('CompetencyProgressPanel', () => {
 
       renderPanel('42');
 
-      await waitFor(() => expect(screen.getAllByText('Available')).toHaveLength(3));
+      await waitFor(() => expect(availableRows()).toHaveLength(3));
       expect(requestsTo(`${statusesUrl}?learner_id=42`)).toHaveLength(1);
     });
 
