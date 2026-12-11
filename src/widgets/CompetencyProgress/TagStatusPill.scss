@@ -1,0 +1,22 @@
+// Each status sets its border, background, and text color together as literals, so a theme
+// cannot change one half of a set. The `.competency-tag-pill` prefix outranks Paragon's
+// `.border` utility, which the pill also carries. Only the untinted pill carries `.bg-light-200`. The name, the pipe, and
+// the status label all use the text color. Contrast of that text against the background is at
+// least 4.5:1 (8.03, 7.47, and 9.20 in the order below), measured with WCAG relative luminance.
+.competency-tag-pill.competency-tag-pill-demonstrated {
+  border-color: #2f8f5b;
+  background-color: #e6f4ec;
+  color: #14532d;
+}
+
+.competency-tag-pill.competency-tag-pill-partially-attempted {
+  border-color: #0a67a3;
+  background-color: #e3f0fa;
+  color: #0b4f7c;
+}
+
+.competency-tag-pill.competency-tag-pill-available {
+  border-color: #64748b;
+  background-color: #eef2f6;
+  color: #334155;
+}

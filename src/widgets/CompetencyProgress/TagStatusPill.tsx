@@ -1,0 +1,36 @@
+import { useIntl } from '@openedx/frontend-base';
+import type { TagDisplayStatus } from '@src/data/types';
+import CompetencyMarker from './CompetencyMarker';
+import statusDisplay from './statusDisplay';
+import './TagStatusPill.scss';
+
+/**
+ * An outlined pill in a competency's tag row: the competency icon and the name, which wraps
+ * rather than truncates. With a `status`, the pill is tinted for it and also shows a hidden
+ * pipe and the status label as visible text. Without one, it is the plain, untinted pill.
+ */
+const STATUS_CLASS: Record<TagDisplayStatus, string> = {
+  Available: 'competency-tag-pill-available',
+  PartiallyAttempted: 'competency-tag-pill-partially-attempted',
+  Demonstrated: 'competency-tag-pill-demonstrated',
+};
+
+const TagStatusPill = ({ name, status }: { name: string; status?: TagDisplayStatus }) => {
+  const intl = useIntl();
+  return (
+    <span
+      className={`competency-tag-pill ${status ? STATUS_CLASS[status] : 'bg-light-200'} d-flex align-items-start mw-100 rounded-pill border px-2 py-1`}
+    >
+      <CompetencyMarker />
+      <span className="text-break">{name}</span>
+      {status && (
+        <>
+          <span aria-hidden="true" className="mx-2">|</span>
+          <span className="x-small text-break align-self-center">{intl.formatMessage(statusDisplay[status].label)}</span>
+        </>
+      )}
+    </span>
+  );
+};
+
+export default TagStatusPill;

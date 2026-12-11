@@ -1,26 +1,12 @@
-import { useIntl } from '@openedx/frontend-base';
-import { Card, Icon } from '@openedx/paragon';
+import { Card } from '@openedx/paragon';
 import { createElement, Fragment } from 'react';
 import type { CardNode, CompetencyCardData, CriterionStatus } from '@src/data/types';
-import CompetencyIcon from './CompetencyIcon';
+import CompetencyMarker from './CompetencyMarker';
 import CriteriaGroupList from './CriteriaGroupList';
-import messages from './messages';
 import TruncatedName from './TruncatedName';
 
 const MAX_HEADING_LEVEL = 6;
 const FIRST_ROW_HEADING_LEVEL = 4;
-
-const CompetencyMarker = () => {
-  const intl = useIntl();
-  return (
-    <Icon
-      src={CompetencyIcon}
-      size="sm"
-      className="flex-shrink-0 mr-2"
-      screenReaderText={intl.formatMessage(messages.competencyIconLabel)}
-    />
-  );
-};
 
 /**
  * One competency and the rows nested under it. Its name, with the competency icon, is a
