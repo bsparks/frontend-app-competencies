@@ -7,6 +7,7 @@ import {
 import type { ProgressScoresResponse, RawCompetency, RawCriterion, RawGroup, RawTagStatus } from '@src/data/types';
 
 const NOW = new Date('2026-12-10T12:00:00Z');
+const FUTURE_START = '2027-01-01T00:00:00Z';
 
 const criterion = (id: number, usageKey = 'usageKey'): RawCriterion => ({
   id, group_id: 3, object_id: usageKey, rule_type: 'Grade', rule_payload: { op: 'gte', value: 0.75, scale: 'percent' },
@@ -102,7 +103,7 @@ describe('buildCompetencyStatuses', () => {
 
   it('shows an unreleased subsection as Available', () => {
     const result = build({
-      effectiveStarts: { usageKey: '2027-01-01T00:00:00Z' },
+      effectiveStarts: { usageKey: FUTURE_START },
       statuses: { 1: 'Demonstrated' },
       progress: makeProgress([]),
     });
@@ -283,8 +284,11 @@ describe('buildCompetencyStatuses', () => {
       expect(build({ competencies: [rca], tagStatuses: [tagStatus(999, 'Demonstrated')] }).tags.has(999)).toBe(false);
     });
 
-    it('leaves out the tags of a competency with an unusable lineage', () => {
-      const broken = { ...rca, id: 77, lineage: [] };
+    it.each([
+      ['is empty', []],
+      ['holds an entry with a non-numeric id', [{ id: 'x', name: 'Bad' }, { id: 77, name: 'Leaf' }]],
+    ])('leaves out the tags of a competency whose lineage %s', (_, lineage) => {
+      const broken = { ...rca, id: 77, lineage: lineage as RawCompetency['lineage'] };
       expect(build({ competencies: [broken] }).tags.size).toBe(0);
     });
 
@@ -349,7 +353,7 @@ describe('buildCompetencyStatuses', () => {
 
     it('does not mask for a row that has not started, even with a hidden score', () => {
       const result = tags({
-        effectiveStarts: { exam: '2027-01-01T00:00:00Z' },
+        effectiveStarts: { exam: FUTURE_START },
         progress: makeProgress([{ block_key: 'exam', show_grades: false }, { block_key: 'quiz' }]),
       });
       expect(statusesOf(result, 41, PD, PS)).toEqual(['Demonstrated', 'Demonstrated', 'Demonstrated']);
@@ -395,6 +399,17 @@ describe('buildCompetencyStatuses', () => {
         progress: makeProgress([{ block_key: 'exam', show_grades: false }, { block_key: 'quiz' }]),
       });
       expect(result.get(41)?.status).toBe('Available');
+    });
+
+    it('masks the competency of the root group\'s tag_id, not of the criterion\'s own group', () => {
+      // The criterion sits in group 413 of tag 41, but the root of that group's chain carries tag 42.
+      const groups = makeGroupChain([41, 42]).map(group => (group.id === 411 ? { ...group, tag_id: 42 } : group));
+      const result = tags({
+        groups,
+        progress: makeProgress([{ block_key: 'exam', show_grades: false }, { block_key: 'quiz' }]),
+      });
+      expect(statusesOf(result, 42, PS)).toEqual(['Available', 'Available']);
+      expect(statusesOf(result, 41, PD)).toEqual(['Demonstrated', 'Demonstrated']);
     });
 
     it('masks a tag that is also in another competency\'s lineage, under one id', () => {
