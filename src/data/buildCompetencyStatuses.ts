@@ -35,8 +35,9 @@ const STORED_STATUSES: readonly string[] = ['PartiallyAttempted', 'AttemptedNotD
 const NEVER_BUT_INCLUDE_GRADE = 'never_but_include_grade';
 
 /**
- * Joins the criteria, the outline, the recorded statuses, and the Progress API scores into the
- * status each named subsection row shows, keyed by criterion id.
+ * Joins the criteria, the outline, the recorded statuses, and the Progress API scores into two
+ * maps: `criteria`, the status each named subsection row shows, keyed by criterion id, and `tags`,
+ * the status of each competency tag, keyed by tag id.
  *
  * Only a criterion whose subsection is in `outline` gets an entry. The entry reads "Available"
  * with no score, whatever the recorded status, when the subsection has not started at `now`, is
@@ -46,13 +47,18 @@ const NEVER_BUT_INCLUDE_GRADE = 'never_but_include_grade';
  * reported once with `logError`. When `progress` lists subsections and none matches a released
  * named row, one error is reported as well.
  *
- * `tags` has one entry for each id in the lineage of each competency with a usable lineage. A tag
- * is masked when a criterion of a competency whose lineage includes it has a result the learner
- * may not see:
+ * `tags` has one entry for each tag in the lineage of a competency with a usable lineage, except a
+ * tag whose recorded status is unknown (rule 5 below). A tag is masked when a criterion of a
+ * competency whose lineage includes it has a result the learner may not see:
  *
  * - a started named row with `show_grades` false or `show_correctness` `never_but_include_grade`;
  * - a started named row missing from `progress`, except on the staff route;
  * - a placeholder row (not in `outline`) that `progress` lists with such a hidden result.
+ *
+ * A placeholder row missing from `progress` masks nothing, because staff-only subsections and
+ * subsections in another content group are missing too. That includes a subsection hidden from the
+ * outline and set to `never_but_include_grade`, which the Progress API always leaves out, so its
+ * hidden result does not mask.
  *
  * Each tag reads the first of these that applies:
  *

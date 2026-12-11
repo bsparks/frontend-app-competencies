@@ -33,6 +33,10 @@ nothing for a course without them.  Each named subsection row shows a status
 oval: "Available", "Partially Attempted", "Not Demonstrated", or
 "Demonstrated" with the learner's percentage score.  A result the course hides
 from the learner, or a subsection that is not released, reads "Available".
+Each card heading also shows its competency's status in an oval, and each tag
+row shows its tag's status after a pipe.  A hidden subsection result masks its
+competency and every ancestor to "Available", except a tag demonstrated in
+another course, whose card then names that course with a link.
 Depending on the
 ``PROGRESS_PANEL_PLACEMENT`` setting (see Configuration), the panel either
 replaces Learning's Course completion and Grades cards or sits above them.  The
@@ -152,8 +156,8 @@ The status ovals need two more LMS requests: the competency statuses endpoint,
 ``/api/cbe/v1/courses/<course id>/competency-statuses/``, from
 `openedx-core issue 738 <https://github.com/openedx/openedx-core/issues/738>`__,
 and the Progress API, ``/api/course_home/v1/progress/<course id>``.  When
-either request fails, the cards show without ovals and without an error
-message.
+either request fails, the cards show without ovals, without any tag statuses,
+and without an error message.
 
 Whether a subsection is released is judged in the browser, from the viewer's
 own course outline (on the staff route, not the learner's) and the browser's
