@@ -35,6 +35,15 @@ describe('TagStatusPill', () => {
     expect(pill.className).not.toMatch(/competency-tag-pill-(available|partially|demonstrated)/);
   });
 
+  it.each([
+    [undefined, true],
+    ['Demonstrated', false],
+  ] as const)('with status %s, carries the border utility: %s', (status, hasBorder) => {
+    const { container } = renderPill({ name: 'Analysis', status });
+    const pill = container.querySelector('.competency-tag-pill') as HTMLElement;
+    expect(pill.classList.contains('border')).toBe(hasBorder);
+  });
+
   it('lets a long name wrap rather than truncate', () => {
     renderPill({ name: 'A'.repeat(200), status: 'Demonstrated' });
     expect(screen.getByText('A'.repeat(200))).toHaveClass('text-break');
