@@ -33,7 +33,14 @@ const CompetencyProgressPanel = ({ courseId, targetUserId }: CompetencyProgressP
       {sections.map(section => (
         <Fragment key={section.taxonomyId}>
           <h2>{section.name}</h2>
-          {section.cards.map(card => <CompetencyCard key={card.heading.tagId} card={card} statuses={statuses?.criteria} tagStatuses={statuses?.tags} />)}
+          {section.cards.map(card => (
+            <CompetencyCard
+              key={card.heading.tagId}
+              card={card}
+              statuses={statuses?.criteria}
+              tagStatuses={statuses?.tags}
+            />
+          ))}
         </Fragment>
       ))}
     </>
