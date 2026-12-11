@@ -376,6 +376,7 @@ describe('buildCompetencyStatuses', () => {
       });
       expect(result.get(41)).toEqual({ status: 'Available', demonstratedInCourse: null });
       expect(result.get(PD)).toEqual({ status: 'Available', demonstratedInCourse: null });
+      expect(loggingService.logError).not.toHaveBeenCalled();
     });
 
     it('lets a tag demonstrated in another course escape the mask, but not its ancestors', () => {
@@ -397,9 +398,11 @@ describe('buildCompetencyStatuses', () => {
     });
 
     it('masks a tag that is also in another competency\'s lineage, under one id', () => {
-      // PS is an ancestor of both 41 and 42; the hidden score is under 41 only.
-      const result = tags({ progress: makeProgress([{ block_key: 'exam', show_grades: false }, { block_key: 'quiz' }]) });
+      // PS is an ancestor of both 41 and 42; the hidden score is under 42 only.
+      const result = tags({ progress: makeProgress([{ block_key: 'exam' }, { block_key: 'quiz', show_grades: false }]) });
       expect(result.get(PS)?.status).toBe('Available');
+      expect(result.get(42)?.status).toBe('Available');
+      expect(statusesOf(result, 41, PD)).toEqual(['Demonstrated', 'Demonstrated']);
     });
 
     it.each([
