@@ -9,7 +9,7 @@ import type {
  * Whether a competency's lineage lets it be laid out; `buildCompetencyCards` lists the
  * conditions under "Left out".
  */
-const hasUsableLineage = ({ id, lineage }: RawCompetency) => (
+export const hasUsableLineage = ({ id, lineage }: RawCompetency) => (
   Array.isArray(lineage)
   && lineage.length > 0
   && lineage.every(entry => typeof entry?.id === 'number' && typeof entry?.name === 'string')

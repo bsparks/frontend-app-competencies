@@ -50,8 +50,14 @@ export interface CourseOutline {
   sequences: Record<string, { title: string; effective_start?: string | null }>;
 }
 
+export interface RawTagStatus {
+  tag_id: number;
+  status: string;
+  demonstrated_in_course: { course_key: string; title: string } | null;
+}
+
 export interface CompetencyStatusesResponse {
-  student_competency_statuses: unknown[];
+  student_competency_statuses: RawTagStatus[];
   student_competency_criteria_statuses: { criterion_id: number; status: string }[];
 }
 
@@ -103,6 +109,12 @@ export type DisplayStatus = 'Available' | 'PartiallyAttempted' | 'AttemptedNotDe
 export interface CriterionStatus {
   status: DisplayStatus; percentGraded: number | null;
 }
+export type TagDisplayStatus = 'Available' | 'PartiallyAttempted' | 'Demonstrated';
+export interface TagStatus {
+  status: TagDisplayStatus;
+  demonstratedInCourse: { courseKey: string; title: string } | null;
+}
 export interface CompetencyStatuses {
   criteria: Map<number, CriterionStatus>;
+  tags: Map<number, TagStatus>;
 }

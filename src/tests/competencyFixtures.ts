@@ -1,6 +1,6 @@
 import type {
   CompetencyStatusesResponse, CourseCriteriaResponse, CourseOutline, ProgressScoresResponse, RawCompetency, RawGroup,
-  RawLineageEntry,
+  RawLineageEntry, RawTagStatus,
 } from '@src/data/types';
 
 /** Builds a criteria response; any list left out is empty. */
@@ -29,9 +29,20 @@ export const makeOutline = (
   ),
 });
 
-/** Builds a statuses response with one stored criterion status for each given criterion id. */
-export const makeStatuses = (byCriterionId: Record<number, string>): CompetencyStatusesResponse => ({
-  student_competency_statuses: [],
+/** Builds a tag status entry; the other course is null unless given. */
+export const tagStatus = (
+  tagId: number, status: string, course?: { course_key: string; title: string },
+): RawTagStatus => ({ tag_id: tagId, status, demonstrated_in_course: course ?? null });
+
+/**
+ * Builds a statuses response with one stored criterion status for each given criterion id and the
+ * given tag statuses.
+ */
+export const makeStatuses = (
+  byCriterionId: Record<number, string>,
+  tagStatuses: RawTagStatus[] = [],
+): CompetencyStatusesResponse => ({
+  student_competency_statuses: tagStatuses,
   student_competency_criteria_statuses: Object.entries(byCriterionId).map(
     ([criterionId, status]) => ({ criterion_id: Number(criterionId), status }),
   ),
