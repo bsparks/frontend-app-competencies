@@ -1,4 +1,4 @@
-import { getSiteConfig, IntlProvider } from '@openedx/frontend-base';
+import { IntlProvider } from '@openedx/frontend-base';
 import { render, screen, within } from '@testing-library/react';
 import type { CardNode, CompetencyCardData, CriterionStatus, TagDisplayStatus, TagGroups, TagStatus } from '@src/data/types';
 import {
@@ -375,8 +375,7 @@ describe('CompetencyCard', () => {
       ['Available', 'Available'], ['PartiallyAttempted', 'Partially Attempted'], ['Demonstrated', 'Demonstrated'],
     ] as const)('shows a %s pill inside the heading, after the name', (status, label) => {
       renderCard(communicationCard, undefined, new Map([[1, st(status)]]));
-      const heading = screen.getByRole('heading', { level: 3 });
-      expect(heading).toHaveTextContent(`Communication${label}`);
+      const heading = screen.getByRole('heading', { level: 3, name: `Communication ${label}` });
       expect(within(heading).getAllByText(label)).toHaveLength(1);
       expect(heading.querySelector('.badge')).toHaveClass('flex-shrink-0');
     });
@@ -415,13 +414,16 @@ describe('CompetencyCard', () => {
       );
       const link = screen.getByRole('link', { name: /Foundations of Critical Thinking/ });
       expect(within(link).getByText('in a new tab')).toHaveClass('sr-only');
-      expect(link).toHaveAttribute('href', `${getSiteConfig().lmsBaseUrl}/courses/course-v1:OpenedX+CT101+2026/`);
+      expect(link).toHaveAttribute('href', 'http://localhost:8000/courses/course-v1:OpenedX+CT101+2026/course/');
       expect(link).toHaveAttribute('target', '_blank');
       expect(follows(line, screen.getByRole('heading', { level: 4 }))).toBe(true);
     });
 
-    it('shows no line for a heading demonstrated without another course, or for a row with one', () => {
-      renderCard(problemSolvingCard, undefined, new Map([[1, st('Demonstrated')], [2, st('Demonstrated', course)]]));
+    it.each([
+      ['a heading demonstrated without another course', new Map([[1, st('Demonstrated')]])],
+      ['a row demonstrated in another course', new Map([[1, st('Demonstrated')], [2, st('Demonstrated', course)]])],
+    ])('shows no line for %s', (_, tagStatuses) => {
+      renderCard(problemSolvingCard, undefined, tagStatuses);
       expect(screen.queryByText(/You can still complete/)).not.toBeInTheDocument();
     });
   });

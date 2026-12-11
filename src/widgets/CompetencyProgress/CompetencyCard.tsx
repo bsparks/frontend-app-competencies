@@ -55,7 +55,7 @@ const CompetencyRow = (
  * requirement groups, and a nested row for each competency beneath it.
  *
  * The heading carries the competency icon only when that competency has requirements of its
- * own in the course. No name is a link. `statuses` is passed down to the requirement groups.
+ * own in the course. No tag name is a link. `statuses` is passed down to the requirement groups.
  *
  * `tagStatuses` adds each tag's status: after the heading's name as a status oval, and in each
  * row's pill. Breadcrumb entries show none. When the heading was demonstrated in another course,
@@ -97,11 +97,9 @@ const CompetencyCard = (
           {intl.formatMessage(messages.demonstratedInCourse, {
             course: (
               <Hyperlink
-                destination={`${getSiteConfig().lmsBaseUrl}/courses/${otherCourse.courseKey}/`}
+                destination={`${getSiteConfig().lmsBaseUrl}/courses/${otherCourse.courseKey}/course/`}
                 target="_blank"
                 isInline
-                externalLinkAlternativeText={intl.formatMessage(messages.externalLinkAltText)}
-                externalLinkTitle={intl.formatMessage(messages.externalLinkTitle)}
               >
                 {otherCourse.title}
               </Hyperlink>

@@ -91,16 +91,6 @@ const messages = defineMessages({
     defaultMessage: 'Demonstrated in {course}. You can still complete these assignments, but they aren\'t required.',
     description: 'Line above a card\'s rows when the learner demonstrated the competency in another course; {course} is a link to that course',
   },
-  externalLinkAltText: {
-    id: 'competencies.progress.externalLinkAltText',
-    defaultMessage: 'in a new tab',
-    description: 'Read by screen readers after the name of a link that opens in a new tab',
-  },
-  externalLinkTitle: {
-    id: 'competencies.progress.externalLinkTitle',
-    defaultMessage: 'Opens in a new tab',
-    description: 'Tooltip of the icon after a link that opens in a new tab',
-  },
   statusScore: {
     id: 'competencies.progress.statusScore',
     defaultMessage: '{score}%',
