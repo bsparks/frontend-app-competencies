@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { logError } from '@openedx/frontend-base';
+import { getAuthenticatedUser, logError } from '@openedx/frontend-base';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { appId } from '@src/constants';
@@ -160,7 +160,9 @@ export const useCompetencyStatuses = (
   const outlineData = outline.data;
   const storedData = freshData(stored);
   const progressData = freshData(progress);
-  const isStaffRoute = targetUserId !== undefined;
+  const viewerId = getAuthenticatedUser()?.userId;
+  const isStaffRoute = targetUserId !== undefined && /^\d+$/.test(targetUserId)
+    && viewerId !== undefined && Number(targetUserId) !== viewerId;
   const statuses = useMemo(() => {
     if (!hasCriteria || !criteriaData || !outlineData || !storedData || !progressData) {
       return null;

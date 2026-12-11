@@ -475,28 +475,48 @@ describe('useCompetencyStatuses', () => {
     expect(result.current.statuses?.tags.get(1)).toEqual({ status: 'Demonstrated', demonstratedInCourse: null });
   });
 
-  it('masks a tag when a started named row is missing from the progress scores, unless a learner is targeted', async () => {
+  it.each([
+    ['Available', 'no learner is targeted', undefined, 42],
+    ['Available', 'the targeted id is the signed-in user\'s', '42', 42],
+    ['Available', 'the targeted id has leading zeros and is the signed-in user\'s', '042', 42],
+    ['Available', 'the targeted id has a plus sign', '+42', 42],
+    ['Available', 'the targeted id has a plus sign and is another user\'s', '+43', 42],
+    ['Available', 'the targeted id is not a number', 'abc', 42],
+    ['Available', 'no user is signed in', '43', null],
+    ['Demonstrated', 'another learner is targeted', '43', 42],
+  ])('gives the tag status %s when a started named row is missing from the progress scores and %s', async (
+    expectedStatus, _name, targetUserId, viewerId,
+  ) => {
+    axiosMock.restore();
+    initializeMockApp({
+      authenticatedUser: viewerId === null ? null : {
+        userId: viewerId, username: 'viewer', email: 'viewer@example.com', name: 'Viewer', administrator: false, roles: [],
+      },
+    });
+    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     const withTag = makeStatuses({ 1: 'Demonstrated' }, [tagStatus(1, 'Demonstrated')]);
     const missingRow = makeProgress([{ block_key: 'other' }]);
     answerAll();
     axiosMock.onGet(statusesUrl).reply(200, withTag);
     axiosMock.onGet(progressUrl).reply(200, missingRow);
-    axiosMock.onGet(`${statusesUrl}?learner_id=42`).reply(200, withTag);
-    axiosMock.onGet(`${progressUrl}/42`).reply(200, missingRow);
+    if (targetUserId !== undefined) {
+      const encoded = encodeURIComponent(targetUserId);
+      axiosMock.onGet(`${statusesUrl}?learner_id=${encoded}`).reply(200, withTag);
+      axiosMock.onGet(`${progressUrl}/${encoded}`).reply(200, missingRow);
+    }
 
-    const own = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
-    const staff = renderHook(() => useCompetencyStatuses(courseId, '42'), { wrapper });
+    const { result } = renderHook(() => useCompetencyStatuses(courseId, targetUserId), { wrapper });
 
-    await waitFor(() => expect(own.result.current.isPending).toBe(false));
-    await waitFor(() => expect(staff.result.current.isPending).toBe(false));
-    expect(own.result.current.statuses?.tags.get(1)?.status).toBe('Available');
-    expect(staff.result.current.statuses?.tags.get(1)?.status).toBe('Demonstrated');
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(result.current.statuses?.tags.get(1)?.status).toBe(expectedStatus);
   });
 
   it.each([
     ['absent', undefined],
     ['not an array', 'x'],
+    ['an object that is not an array', {}],
     ['holding an entry with no tag_id', [{ status: 'Demonstrated' }]],
+    ['holding an entry whose tag_id is a string', [{ tag_id: '1', status: 'Demonstrated' }]],
   ])('has no statuses and logs once when student_competency_statuses is %s', async (_name, value) => {
     answerAll();
     axiosMock.onGet(statusesUrl).reply(200, {
@@ -524,6 +544,7 @@ describe('useCompetencyStatuses', () => {
     await flushTimers();
     await flushTimers();
     expect(result.current).toEqual({ isPending: true, statuses: null });
+    expect(loggingService.logError).not.toHaveBeenCalled();
   });
 
   it('stays pending with no statuses while the statuses request is unanswered', async () => {
@@ -539,6 +560,7 @@ describe('useCompetencyStatuses', () => {
     await flushTimers();
     await flushTimers();
     expect(result.current).toEqual({ isPending: true, statuses: null });
+    expect(loggingService.logError).not.toHaveBeenCalled();
   });
 
   it('settles with no statuses after a 404 on the statuses request, which is logged and not retried', async () => {
