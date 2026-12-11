@@ -158,7 +158,7 @@ describe('CompetencyCard', () => {
       heading: node(['A'], { children: [node(['A', 'Row'], { tagId: 2, hasCriteria: true })] }),
     });
     const heading = screen.getByRole('heading', { level: 4 });
-    const pill = screen.getByText('Row').parentElement as HTMLElement;
+    const pill = screen.getByText('Row').closest('.rounded-pill') as HTMLElement;
     expect(pill).toHaveClass('rounded-pill');
     expect(heading).toContainElement(pill);
     expect(within(pill).getByText('Competency')).toHaveClass('sr-only');

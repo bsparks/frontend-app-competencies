@@ -21,3 +21,8 @@
   background-color: #eef2f6;
   color: #334155;
 }
+
+// Lets the icon-and-name group shrink below its content width, so a long name wraps inside the pill.
+.competency-tag-pill .competency-tag-pill-name-group {
+  min-width: 0;
+}

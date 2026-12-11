@@ -48,4 +48,18 @@ describe('TagStatusPill', () => {
     renderPill({ name: 'A'.repeat(200), status: 'Demonstrated' });
     expect(screen.getByText('A'.repeat(200))).toHaveClass('text-break');
   });
+
+  it('wraps the status group whole onto the next line rather than breaking it', () => {
+    const { container } = renderPill({ name: 'Analysis', status: 'Demonstrated' });
+    const pill = container.querySelector('.competency-tag-pill') as HTMLElement;
+    expect(pill).toHaveClass('flex-wrap');
+    const label = within(pill).getByText('Demonstrated');
+    const pipe = within(pill).getByText('|');
+    expect(label.parentElement).toBe(pipe.parentElement);
+    const group = label.parentElement as HTMLElement;
+    expect(group).toHaveClass('text-nowrap');
+    expect(group).not.toContainElement(within(pill).getByText('Analysis'));
+    expect(label).not.toHaveClass('text-break');
+    expect(within(pill).getByText('Analysis')).toHaveClass('text-break');
+  });
 });
