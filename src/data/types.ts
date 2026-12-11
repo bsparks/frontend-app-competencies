@@ -109,7 +109,9 @@ export type DisplayStatus = 'Available' | 'PartiallyAttempted' | 'AttemptedNotDe
 export interface CriterionStatus {
   status: DisplayStatus; percentGraded: number | null;
 }
+/** The statuses a competency tag can show. */
 export type TagDisplayStatus = 'Available' | 'PartiallyAttempted' | 'Demonstrated';
+/** What a tag shows: its status, and the other course it was demonstrated in, if any. */
 export interface TagStatus {
   status: TagDisplayStatus;
   demonstratedInCourse: { courseKey: string; title: string } | null;

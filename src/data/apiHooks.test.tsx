@@ -12,6 +12,7 @@ import {
 } from './apiHooks';
 import {
   bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeProgress, makeResponse, makeStatuses,
+  tagStatus,
 } from '@src/tests/competencyFixtures';
 
 describe('competency card hooks', () => {
@@ -462,6 +463,67 @@ describe('useCompetencyStatuses', () => {
     expect(result.current.statuses?.criteria.get(1)).toEqual({
       status: 'Demonstrated', percentGraded: 0.95,
     });
+  });
+
+  it('has the tag statuses once all four requests succeed', async () => {
+    answerAll();
+    axiosMock.onGet(statusesUrl).reply(200, makeStatuses({ 1: 'Demonstrated' }, [tagStatus(1, 'Demonstrated')]));
+
+    const { result } = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(result.current.statuses?.tags.get(1)).toEqual({ status: 'Demonstrated', demonstratedInCourse: null });
+  });
+
+  it('masks a tag when a started named row is missing from the progress scores, unless a learner is targeted', async () => {
+    const withTag = makeStatuses({ 1: 'Demonstrated' }, [tagStatus(1, 'Demonstrated')]);
+    const missingRow = makeProgress([{ block_key: 'other' }]);
+    answerAll();
+    axiosMock.onGet(statusesUrl).reply(200, withTag);
+    axiosMock.onGet(progressUrl).reply(200, missingRow);
+    axiosMock.onGet(`${statusesUrl}?learner_id=42`).reply(200, withTag);
+    axiosMock.onGet(`${progressUrl}/42`).reply(200, missingRow);
+
+    const own = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
+    const staff = renderHook(() => useCompetencyStatuses(courseId, '42'), { wrapper });
+
+    await waitFor(() => expect(own.result.current.isPending).toBe(false));
+    await waitFor(() => expect(staff.result.current.isPending).toBe(false));
+    expect(own.result.current.statuses?.tags.get(1)?.status).toBe('Available');
+    expect(staff.result.current.statuses?.tags.get(1)?.status).toBe('Demonstrated');
+  });
+
+  it.each([
+    ['absent', undefined],
+    ['not an array', 'x'],
+    ['holding an entry with no tag_id', [{ status: 'Demonstrated' }]],
+  ])('has no statuses and logs once when student_competency_statuses is %s', async (_name, value) => {
+    answerAll();
+    axiosMock.onGet(statusesUrl).reply(200, {
+      student_competency_criteria_statuses: [], student_competency_statuses: value,
+    });
+
+    const { result } = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    await flushTimers();
+    expect(result.current.statuses).toBeNull();
+    expect(loggingService.logError).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no statuses while the progress request is unanswered', async () => {
+    axiosMock.onGet(criteriaUrl).reply(200, criteriaBody);
+    axiosMock.onGet(outlineUrl).reply(200, outlineBody);
+    axiosMock.onGet(statusesUrl).reply(200, makeStatuses({ 1: 'Demonstrated' }, [tagStatus(1, 'Demonstrated')]));
+    axiosMock.onGet(progressUrl).reply(() => new Promise(() => {}));
+
+    const { result } = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
+
+    await waitFor(() => expect(requestsTo(statusesUrl)).toHaveLength(1));
+    await waitFor(() => expect(requestsTo(outlineUrl)).toHaveLength(1));
+    await flushTimers();
+    await flushTimers();
+    expect(result.current).toEqual({ isPending: true, statuses: null });
   });
 
   it('stays pending with no statuses while the statuses request is unanswered', async () => {

@@ -4,8 +4,27 @@ import { hasUsableLineage } from './buildCompetencyCards';
 import { indexOutline } from './buildTagGroups';
 import type {
   CompetencyStatuses, CompetencyStatusesResponse, CourseCriteriaResponse, CourseOutline, CriterionStatus,
-  DisplayStatus, ProgressScoresResponse, RawTagStatus, TagStatus,
+  DisplayStatus, ProgressScoresResponse, RawCompetency, RawCriterion, RawGroup, RawTagStatus, TagStatus,
 } from './types';
+
+/** The other course of a tag, or null when it is missing or lacks a course key or title. */
+const completeCourse = (course: RawTagStatus['demonstrated_in_course'] | undefined) => (
+  course?.course_key && course.title ? { courseKey: course.course_key, title: course.title } : null
+);
+
+/** The `tag_id` of the root of a group, or undefined when a group on the way is missing or the parents loop. */
+const rootTagIdOf = (groupId: number, groupsById: Map<number, RawGroup>): number | undefined => {
+  const seen = new Set<number>();
+  let group = groupsById.get(groupId);
+  while (group && !seen.has(group.id)) {
+    if (group.parent_id === null) {
+      return group.tag_id;
+    }
+    seen.add(group.id);
+    group = groupsById.get(group.parent_id);
+  }
+  return undefined;
+};
 
 const STORED_STATUSES: readonly string[] = ['PartiallyAttempted', 'AttemptedNotDemonstrated', 'Demonstrated'];
 
@@ -28,12 +47,22 @@ const NEVER_BUT_INCLUDE_GRADE = 'never_but_include_grade';
  * named row, one error is reported as well.
  *
  * `tags` has one entry for each id in the lineage of each competency with a usable lineage. A tag
- * with no recorded status reads "Available". A recorded PartiallyAttempted or Demonstrated is used
- * as it is. Only a Demonstrated entry with a complete `demonstrated_in_course` (a non-empty
- * `course_key` and `title`) carries `demonstratedInCourse`. Any other recorded value, including
- * AttemptedNotDemonstrated, gives no entry, and the distinct such values are reported once with
- * `logError`. When a tag has two recorded entries, the last wins; a recorded status for a tag in
- * no lineage is ignored.
+ * Demonstrated in another course (a Demonstrated entry with a complete `demonstrated_in_course`, a
+ * non-empty `course_key` and `title`) reads Demonstrated with `demonstratedInCourse` set. Otherwise
+ * a masked tag reads "Available", whatever is recorded. A tag is masked when a criterion under its
+ * competency's lineage has a result the learner may not see: a started named row with `show_grades`
+ * false or `show_correctness` `never_but_include_grade`, or one missing from `progress` (except on
+ * the staff route); or a placeholder row (not in `outline`) present in `progress` with such a
+ * hidden result. Every tag in the competency's lineage is masked. An unmasked tag with no recorded
+ * status reads "Available", and a recorded PartiallyAttempted or Demonstrated is used as it is. Any
+ * other recorded value on an unmasked tag, including AttemptedNotDemonstrated, gives no entry, and
+ * the distinct such values are reported once with `logError`. When a tag has two recorded entries,
+ * the last wins; a recorded status for a tag in no lineage is ignored.
+ *
+ * `isStaffRoute` (default false) is true when the page shows another user's progress.
+ *
+ * @throws {TypeError} when `statuses.student_competency_statuses` is not an array or an entry has
+ * no numeric `tag_id`.
  */
 export const buildCompetencyStatuses = (
   criteria: CourseCriteriaResponse,
@@ -41,7 +70,12 @@ export const buildCompetencyStatuses = (
   statuses: CompetencyStatusesResponse,
   progress: ProgressScoresResponse,
   now: Date,
+  { isStaffRoute = false }: { isStaffRoute?: boolean } = {},
 ): CompetencyStatuses => {
+  if (!Array.isArray(statuses.student_competency_statuses)
+    || statuses.student_competency_statuses.some(entry => typeof entry?.tag_id !== 'number')) {
+    throw new TypeError('Competency statuses response has a malformed student_competency_statuses');
+  }
   const index = indexOutline(outline);
   const scores = new Map<string, { percent_graded: number; show_grades: boolean; show_correctness: string }>();
   progress.section_scores.forEach(section => {
@@ -58,13 +92,17 @@ export const buildCompetencyStatuses = (
   let namedRows = 0;
   let matchedRows = 0;
 
-  const { competencies } = criteria;
+  const maskingCriteria: RawCriterion[] = [];
   criteria.criteria.forEach(criterion => {
     const usageKey = criterion.object_id;
+    const score = scores.get(usageKey);
+    const hidesResult = !!score && (!score.show_grades || score.show_correctness === NEVER_BUT_INCLUDE_GRADE);
     if (!index.has(usageKey)) {
+      if (hidesResult) {
+        maskingCriteria.push(criterion);
+      }
       return;
     }
-    const score = scores.get(usageKey);
 
     const start = outline.sequences[usageKey]?.effective_start;
     if (start && new Date(start) > now) {
@@ -75,7 +113,10 @@ export const buildCompetencyStatuses = (
     if (score) {
       matchedRows += 1;
     }
-    if (!score || !score.show_grades || score.show_correctness === NEVER_BUT_INCLUDE_GRADE) {
+    if (!score || hidesResult) {
+      if (hidesResult || !isStaffRoute) {
+        maskingCriteria.push(criterion);
+      }
       result.set(criterion.id, { status: 'Available', percentGraded: null });
       return;
     }
@@ -103,24 +144,31 @@ export const buildCompetencyStatuses = (
     logError('No competency criterion object_id matches a block_key in the Progress API response');
   }
 
+  const usableCompetencies = new Map<number, RawCompetency>();
+  criteria.competencies.filter(hasUsableLineage).forEach(competency => usableCompetencies.set(competency.id, competency));
+  const groupsById = new Map<number, RawGroup>(criteria.groups.map(group => [group.id, group]));
+  const maskedTagIds = new Set<number>();
+  maskingCriteria.forEach(({ group_id: groupId }) => {
+    const rootTagId = rootTagIdOf(groupId, groupsById);
+    const competency = rootTagId === undefined ? undefined : usableCompetencies.get(rootTagId);
+    competency?.lineage.forEach(({ id }) => maskedTagIds.add(id));
+  });
+
   const tags = new Map<number, TagStatus>();
   const unknownTagStatuses = new Set<string>();
-  competencies.filter(hasUsableLineage).forEach(competency => {
+  usableCompetencies.forEach(competency => {
     competency.lineage.forEach(({ id }) => {
       if (tags.has(id)) {
         return;
       }
       const recorded = storedTags.get(id);
-      if (!recorded) {
+      const otherCourse = recorded?.status === 'Demonstrated' ? completeCourse(recorded.demonstrated_in_course) : null;
+      if (otherCourse) {
+        tags.set(id, { status: 'Demonstrated', demonstratedInCourse: otherCourse });
+      } else if (maskedTagIds.has(id) || !recorded) {
         tags.set(id, { status: 'Available', demonstratedInCourse: null });
       } else if (recorded.status === 'Demonstrated') {
-        const other = recorded.demonstrated_in_course;
-        tags.set(id, {
-          status: 'Demonstrated',
-          demonstratedInCourse: other?.course_key && other.title
-            ? { courseKey: other.course_key, title: other.title }
-            : null,
-        });
+        tags.set(id, { status: 'Demonstrated', demonstratedInCourse: null });
       } else if (recorded.status === 'PartiallyAttempted') {
         tags.set(id, { status: 'PartiallyAttempted', demonstratedInCourse: null });
       } else {
