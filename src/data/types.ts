@@ -50,8 +50,18 @@ export interface CourseOutline {
   sequences: Record<string, { title: string; effective_start?: string | null }>;
 }
 
+/**
+ * A learner's recorded status for a competency tag. `demonstrated_in_course` is the other course
+ * run where the learner demonstrated it, or null.
+ */
+export interface RawTagStatus {
+  tag_id: number;
+  status: string;
+  demonstrated_in_course: { course_key: string; title: string } | null;
+}
+
 export interface CompetencyStatusesResponse {
-  student_competency_statuses: unknown[];
+  student_competency_statuses: RawTagStatus[];
   student_competency_criteria_statuses: { criterion_id: number; status: string }[];
 }
 
@@ -103,6 +113,14 @@ export type DisplayStatus = 'Available' | 'PartiallyAttempted' | 'AttemptedNotDe
 export interface CriterionStatus {
   status: DisplayStatus; percentGraded: number | null;
 }
+/** The statuses a competency tag can show. */
+export type TagDisplayStatus = 'Available' | 'PartiallyAttempted' | 'Demonstrated';
+/** What a tag shows: its status, and the other course it was demonstrated in, if any. */
+export interface TagStatus {
+  status: TagDisplayStatus;
+  demonstratedInCourse: { courseKey: string; title: string } | null;
+}
 export interface CompetencyStatuses {
   criteria: Map<number, CriterionStatus>;
+  tags: Map<number, TagStatus>;
 }

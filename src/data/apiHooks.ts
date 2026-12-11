@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { logError } from '@openedx/frontend-base';
+import { getAuthenticatedUser, logError } from '@openedx/frontend-base';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { appId } from '@src/constants';
@@ -125,7 +125,8 @@ const useProgressScores = (
 };
 
 /**
- * Loads the status each named subsection row shows, for the requesting user or for `targetUserId`.
+ * Loads the status each named subsection row shows, and the status of each competency tag, for
+ * the requesting user or for `targetUserId`.
  *
  * `isPending` is true while the criteria state is undecided, and then until the outline, the
  * recorded statuses, and the progress scores have each answered or failed; it is false for a course
@@ -159,17 +160,22 @@ export const useCompetencyStatuses = (
   const outlineData = outline.data;
   const storedData = freshData(stored);
   const progressData = freshData(progress);
+  const viewerId = getAuthenticatedUser()?.userId;
+  const isStaffRoute = targetUserId !== undefined && /^\d+$/.test(targetUserId)
+    && viewerId !== undefined && Number(targetUserId) !== viewerId;
   const statuses = useMemo(() => {
     if (!hasCriteria || !criteriaData || !outlineData || !storedData || !progressData) {
       return null;
     }
     try {
-      return buildCompetencyStatuses(criteriaData, outlineData, storedData, progressData, new Date());
+      return buildCompetencyStatuses(criteriaData, outlineData, storedData, progressData, new Date(), {
+        isStaffRoute,
+      });
     } catch (error) {
       logError(error as Error);
       return null;
     }
-  }, [hasCriteria, criteriaData, outlineData, storedData, progressData]);
+  }, [hasCriteria, criteriaData, outlineData, storedData, progressData, isStaffRoute]);
 
   const settled = (query: UseQueryResult) => query.data !== undefined || query.isError;
   const settledAfterMount = (query: UseQueryResult) => query.isFetchedAfterMount;

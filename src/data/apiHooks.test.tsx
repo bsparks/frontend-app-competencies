@@ -12,6 +12,7 @@ import {
 } from './apiHooks';
 import {
   bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeProgress, makeResponse, makeStatuses,
+  tagStatus,
 } from '@src/tests/competencyFixtures';
 
 describe('competency card hooks', () => {
@@ -464,6 +465,88 @@ describe('useCompetencyStatuses', () => {
     });
   });
 
+  it('has the tag statuses once all four requests succeed', async () => {
+    answerAll();
+    axiosMock.onGet(statusesUrl).reply(200, makeStatuses({ 1: 'Demonstrated' }, [tagStatus(1, 'Demonstrated')]));
+
+    const { result } = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(result.current.statuses?.tags.get(1)).toEqual({ status: 'Demonstrated', demonstratedInCourse: null });
+  });
+
+  it.each([
+    ['Available', 'no learner is targeted', undefined, 42],
+    ['Available', 'the targeted id is the signed-in user\'s', '42', 42],
+    ['Available', 'the targeted id has leading zeros and is the signed-in user\'s', '042', 42],
+    ['Available', 'the targeted id has a plus sign', '+42', 42],
+    ['Available', 'the targeted id has a plus sign and is another user\'s', '+43', 42],
+    ['Available', 'the targeted id is not a number', 'abc', 42],
+    ['Available', 'no user is signed in', '43', null],
+    ['Demonstrated', 'another learner is targeted', '43', 42],
+  ])('gives the tag status %s when a started named row is missing from the progress scores and %s', async (
+    expectedStatus, _name, targetUserId, viewerId,
+  ) => {
+    axiosMock.restore();
+    initializeMockApp({
+      authenticatedUser: viewerId === null ? null : {
+        userId: viewerId, username: 'viewer', email: 'viewer@example.com', name: 'Viewer', administrator: false, roles: [],
+      },
+    });
+    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+    const withTag = makeStatuses({ 1: 'Demonstrated' }, [tagStatus(1, 'Demonstrated')]);
+    const missingRow = makeProgress([{ block_key: 'other' }]);
+    answerAll();
+    axiosMock.onGet(statusesUrl).reply(200, withTag);
+    axiosMock.onGet(progressUrl).reply(200, missingRow);
+    if (targetUserId !== undefined) {
+      const encoded = encodeURIComponent(targetUserId);
+      axiosMock.onGet(`${statusesUrl}?learner_id=${encoded}`).reply(200, withTag);
+      axiosMock.onGet(`${progressUrl}/${encoded}`).reply(200, missingRow);
+    }
+
+    const { result } = renderHook(() => useCompetencyStatuses(courseId, targetUserId), { wrapper });
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(result.current.statuses?.tags.get(1)?.status).toBe(expectedStatus);
+  });
+
+  it.each([
+    ['absent', undefined],
+    ['not an array', 'x'],
+    ['an object that is not an array', {}],
+    ['holding an entry with no tag_id', [{ status: 'Demonstrated' }]],
+    ['holding an entry whose tag_id is a string', [{ tag_id: '1', status: 'Demonstrated' }]],
+  ])('has no statuses and logs once when student_competency_statuses is %s', async (_name, value) => {
+    answerAll();
+    axiosMock.onGet(statusesUrl).reply(200, {
+      student_competency_criteria_statuses: [], student_competency_statuses: value,
+    });
+
+    const { result } = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    await flushTimers();
+    expect(result.current.statuses).toBeNull();
+    expect(loggingService.logError).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no statuses while the progress request is unanswered', async () => {
+    axiosMock.onGet(criteriaUrl).reply(200, criteriaBody);
+    axiosMock.onGet(outlineUrl).reply(200, outlineBody);
+    axiosMock.onGet(statusesUrl).reply(200, makeStatuses({ 1: 'Demonstrated' }, [tagStatus(1, 'Demonstrated')]));
+    axiosMock.onGet(progressUrl).reply(() => new Promise(() => {}));
+
+    const { result } = renderHook(() => useCompetencyStatuses(courseId), { wrapper });
+
+    await waitFor(() => expect(requestsTo(statusesUrl)).toHaveLength(1));
+    await waitFor(() => expect(requestsTo(outlineUrl)).toHaveLength(1));
+    await flushTimers();
+    await flushTimers();
+    expect(result.current).toEqual({ isPending: true, statuses: null });
+    expect(loggingService.logError).not.toHaveBeenCalled();
+  });
+
   it('stays pending with no statuses while the statuses request is unanswered', async () => {
     axiosMock.onGet(criteriaUrl).reply(200, criteriaBody);
     axiosMock.onGet(outlineUrl).reply(200, outlineBody);
@@ -477,6 +560,7 @@ describe('useCompetencyStatuses', () => {
     await flushTimers();
     await flushTimers();
     expect(result.current).toEqual({ isPending: true, statuses: null });
+    expect(loggingService.logError).not.toHaveBeenCalled();
   });
 
   it('settles with no statuses after a 404 on the statuses request, which is logged and not retried', async () => {
