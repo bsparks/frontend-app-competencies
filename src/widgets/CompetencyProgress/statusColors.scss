@@ -1,0 +1,8 @@
+// The status colors, defined once for the pills and the chart. statusDisplay.ts imports this file,
+// and both the pills and the chart import statusDisplay.
+:root {
+  --competency-status-available: #cbd5e1;
+  --competency-status-partially-attempted: #0a67a3;
+  --competency-status-not-demonstrated: #741420;
+  --competency-status-demonstrated: #3fa36f;
+}

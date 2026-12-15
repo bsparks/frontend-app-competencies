@@ -4,6 +4,7 @@ import { CheckCircle, Contrast, RemoveCircle } from '@openedx/paragon/icons';
 import type { DisplayStatus } from '@src/data/types';
 import AvailableIcon from './AvailableIcon';
 import messages from './messages';
+import './statusColors.scss';
 
 /**
  * Maps each display status to the icon, label, and class name that show it.
