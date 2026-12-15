@@ -14,7 +14,8 @@ const ownCriterionIds = (card: CardNode): number[] => (
  * Card headings share the full circle equally, in card order. A tag's children are its own
  * subsections, then its child rows, and each gets an equal share of the tag's angle. A tag with
  * no subsections and no child rows has an own span equal to its whole span. A status missing
- * from `statuses` is `Available`. Nodes come in reading order: a tag, its subsections, then
+ * from `statuses` is `Available`. A hidden subsection takes the status found in `statuses.criteria`,
+ * and is `Available` only because the statuses builder never writes an entry for one. Nodes come in reading order: a tag, its subsections, then
  * each child row's subtree. `tagRingCount` is the deepest tag ring plus one.
  */
 export const buildSunburstTree = (section: TaxonomySection, statuses: CompetencyStatuses): SunburstTree => {

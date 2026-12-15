@@ -193,6 +193,19 @@ describe('buildSunburstTree', () => {
     expectSpan(node(tree, 'criterion-2'), Math.PI, TAU);
   });
 
+  it('draws a hidden subsection from its entry when the statuses map has one', () => {
+    const emptyGroup: RawGroup = { id: 98, tag_id: 1, parent_id: 12, name: 'Empty', logic_operator: 'AND', ordering: 1 };
+    const tree = build(
+      [makeCompetency(1, 1, ['Communication'])],
+      {
+        groups: [...makeGroupChain([1]), emptyGroup],
+        criteria: [criterion(1, 1, 'gone-1')],
+        statuses: { criteria: new Map([[1, criterionStatus('Demonstrated')]]), tags: new Map() },
+      },
+    );
+    expect(node(tree, 'criterion-1').status).toBe('Demonstrated');
+  });
+
   it('reads each node\'s status from the maps and defaults to Available', () => {
     const problemDefinition = tagId('Problem Solving', 'Problem Definition');
     const tree = build(

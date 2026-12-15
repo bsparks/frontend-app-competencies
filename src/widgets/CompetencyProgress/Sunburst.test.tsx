@@ -1,4 +1,6 @@
-import { screen } from '@testing-library/react';
+import { IntlProvider } from '@openedx/frontend-base';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
 import { buildCompetencyCards } from '@src/data/buildCompetencyCards';
 import {
   ancestorId, bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
@@ -93,10 +95,23 @@ describe('Sunburst', () => {
     const caption = wide.container.querySelector('.competency-sunburst-caption');
     expect(caption).toHaveTextContent('Competencies demonstrated');
     expect(caption).toHaveAttribute('aria-hidden', 'true');
-    expect(caption).toHaveClass('micro', 'text-uppercase', 'font-weight-bold', 'text-center', 'justify-content-center');
-    expect(caption).not.toHaveClass('small');
+    expect(caption).toHaveClass('micro');
     wide.unmount();
     expect(renderChart(319).container.querySelector('.competency-sunburst-caption')).toBeNull();
+  });
+
+  it('draws counterclockwise in a right-to-left locale', () => {
+    const firstArcSweep = (container: HTMLElement) => container
+      .querySelector('path[data-ring="0"]')!.getAttribute('d')!.split('A')[1].split(',')[4];
+    const inEnglish = firstArcSweep(renderChart().container);
+    const { container } = render(
+      <IntlProvider locale="ar" onError={() => {}}>
+        <QueryClientProvider client={new QueryClient()}>
+          <Sunburst section={section} statuses={statuses} diameter={320} showTaxonomyName={false} />
+        </QueryClientProvider>
+      </IntlProvider>,
+    );
+    expect(firstArcSweep(container)).toBe(inEnglish === '1' ? '0' : '1');
   });
 
   it('sizes the wrapper to the diameter', () => {

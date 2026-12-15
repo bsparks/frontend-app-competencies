@@ -8,13 +8,13 @@ const CHART_GAP = 40;
 
 /**
  * The diameter of each chart, and whether two charts sit side by side, in a container `width` px
- * wide. One chart is the width clamped to 240-420px, and never wider than the container. Two charts
- * sit side by side at (width - 40) / 2, capped at 420px, when that is at least 280px; otherwise
- * they stack at the width capped at 320px.
+ * wide. One chart is the container width, capped at 420px. Two charts sit side by side at
+ * (width - 40) / 2, capped at 420px, when that is at least 280px; otherwise they stack at the
+ * width capped at 320px.
  */
 export const sunburstLayout = (width: number, count: 1 | 2): { diameter: number; sideBySide: boolean } => {
   if (count === 1) {
-    return { diameter: Math.min(width, Math.min(Math.max(width, 240), 420)), sideBySide: false };
+    return { diameter: Math.min(width, 420), sideBySide: false };
   }
   const shared = Math.min((width - CHART_GAP) / 2, 420);
   return shared >= 280
@@ -53,7 +53,7 @@ const SunburstsInner = ({ sections, statuses }: { sections: TaxonomySection[]; s
   const { diameter, sideBySide } = sunburstLayout(width, sections.length as 1 | 2);
 
   return (
-    <div ref={containerRef} className="competency-sunbursts">
+    <div ref={containerRef} className="competency-sunbursts w-100">
       {isDrawn && (
         <>
           <div

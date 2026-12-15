@@ -1,8 +1,8 @@
 // Paragon's Badge reads its colors from --pgn-badge-bg and --pgn-badge-color. The
-// `.badge` prefix outranks the variant rule (`.badge-primary`) that sets the same properties.
-// Each status takes its background from the shared custom property in statusColors.scss and
-// sets its text color as a literal, so a theme cannot change one half of a pair. Text and icon
-// contrast against each background is at least 4.5:1
+// `.badge` prefix outranks the variant rule (`.badge-primary`) that sets the same
+// properties. Each status takes its background from the shared custom property in
+// statusColors.scss and sets its text color as a literal, so a theme cannot change one
+// half of a pair. Text and icon contrast against each background is at least 4.5:1
 // (10.39, 6.03, 11.27 and 4.91 in the order below), measured with #212529 and #ffffff.
 .badge.competency-status-available,
 .badge.competency-status-partially-attempted,

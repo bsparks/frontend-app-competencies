@@ -1,5 +1,6 @@
 import type { DisplayStatus, SunburstNode } from '@src/data/types';
 
+/** One drawable segment: the node's id, kind, status and ring, with its SVG path data `d`. */
 export interface SunburstSegment {
   id: string;
   kind: 'tag' | 'subsection';
@@ -8,6 +9,7 @@ export interface SunburstSegment {
   d: string;
 }
 
+/** The radii of the chart, in px: outer edge, centre hole, competency band edge, one tag ring's width, and the subsection ring's inner edge. */
 export interface SunburstRadii {
   outer: number;
   hole: number;
