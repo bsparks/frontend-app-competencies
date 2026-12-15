@@ -1,0 +1,41 @@
+.competency-sunburst {
+  position: relative;
+
+  svg { display: block; }
+
+  path {
+    stroke: var(--pgn-color-body-bg);
+    stroke-width: 2;
+    stroke-linejoin: round;
+
+    &[data-status="Available"] { fill: var(--competency-status-available); }
+    &[data-status="PartiallyAttempted"] { fill: var(--competency-status-partially-attempted); }
+    &[data-status="AttemptedNotDemonstrated"] { fill: var(--competency-status-not-demonstrated); }
+    &[data-status="Demonstrated"] { fill: var(--competency-status-demonstrated); }
+  }
+}
+
+.competency-sunburst-caption {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.competency-sunburst-legend {
+  column-gap: var(--pgn-spacing-spacer-2-5);
+  row-gap: var(--pgn-spacing-spacer-1-5);
+
+  li {
+    gap: var(--pgn-spacing-spacer-1-5);
+  }
+
+  .competency-status-available .pgn__icon {
+    color: var(--pgn-color-gray-600);
+
+    svg { fill: var(--competency-status-available); }
+  }
+
+  .competency-status-partially-attempted .pgn__icon { color: var(--competency-status-partially-attempted); }
+  .competency-status-not-demonstrated .pgn__icon { color: var(--competency-status-not-demonstrated); }
+  .competency-status-demonstrated .pgn__icon { color: var(--competency-status-demonstrated); }
+}

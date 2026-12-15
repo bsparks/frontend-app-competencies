@@ -7,8 +7,8 @@ const grade = (value: number) => ({ ruleType: 'Grade', rulePayload: { op: 'gte',
 const sub = (criterionId: number, title: string, usageKey = `block-${criterionId}`): Subsection => (
   { criterionId, usageKey, title }
 );
-const box = (key: string, value: number, subsections: Subsection[], hiddenCount = 0): RuleBox => (
-  { key, rule: grade(value), subsections, hiddenCount }
+const box = (key: string, value: number, subsections: Subsection[], hiddenCriterionIds: number[] = []): RuleBox => (
+  { key, rule: grade(value), subsections, hiddenCriterionIds }
 );
 const group = (id: number, requires: 'all' | 'any', ruleBoxes: RuleBox[]): CriteriaGroup => ({ id, requires, ruleBoxes });
 
@@ -59,7 +59,7 @@ describe('CriteriaGroupList', () => {
   });
 
   it('leaves the hidden-subsections note, when it ends the last list, without a bottom border', () => {
-    renderList({ separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')], 2)])] });
+    renderList({ separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')], [1, 2])])] });
     expect(screen.getByText('Quiz 1').closest('li')).toHaveClass('border-bottom');
     expect(screen.getByText('2 more subsections that aren\'t visible to you')).not.toHaveClass('border-bottom');
   });
@@ -105,7 +105,7 @@ describe('CriteriaGroupList', () => {
       separator: 'AND',
       groups: [group(1, 'all', [
         box('a', 0.75, [sub(1, 'Quiz 1')]),
-        { key: 'b', rule: { ruleType: 'Other', rulePayload: {} }, subsections: [sub(2, 'Final Project')], hiddenCount: 0 },
+        { key: 'b', rule: { ruleType: 'Other', rulePayload: {} }, subsections: [sub(2, 'Final Project')], hiddenCriterionIds: [] },
       ])],
     });
     const rule75 = screen.getByText('at 75% or better');
@@ -125,7 +125,7 @@ describe('CriteriaGroupList', () => {
     renderList({
       separator: 'AND',
       groups: [group(1, 'all', [
-        { key: 'a', rule: { ruleType: 'Other', rulePayload: {} }, subsections: [sub(1, 'Quiz 1')], hiddenCount: 0 },
+        { key: 'a', rule: { ruleType: 'Other', rulePayload: {} }, subsections: [sub(1, 'Quiz 1')], hiddenCriterionIds: [] },
       ])],
     });
     expect(screen.getByText('Complete all of the following')).toBeInTheDocument();
@@ -165,7 +165,7 @@ describe('CriteriaGroupList', () => {
 
   describe('hidden subsections', () => {
     it('notes how many more subsections are hidden after the visible ones', () => {
-      renderList({ separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')], 3)])] });
+      renderList({ separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')], [1, 2, 3])])] });
       const items = screen.getAllByRole('listitem');
       expect(items).toHaveLength(2);
       expect(items[0]).toHaveTextContent('Quiz 1');
@@ -173,7 +173,7 @@ describe('CriteriaGroupList', () => {
     });
 
     it('uses the singular for one hidden subsection when none are visible', () => {
-      renderList({ separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [], 1)])] });
+      renderList({ separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [], [1])])] });
       expect(screen.getAllByRole('listitem')).toHaveLength(1);
       expect(screen.getByRole('listitem')).toHaveTextContent('1 more subsection that isn\'t visible to you');
     });
@@ -182,7 +182,7 @@ describe('CriteriaGroupList', () => {
   it('keeps the rule line of a hidden subsection, with only the note under it', () => {
     renderList({
       separator: 'AND',
-      groups: [group(1, 'all', [box('a', 0.75, [sub(1, 'Quiz 1')]), box('b', 0.9, [], 1)])],
+      groups: [group(1, 'all', [box('a', 0.75, [sub(1, 'Quiz 1')]), box('b', 0.9, [], [1])])],
     });
     expect(screen.getByText('Complete all of the following')).toBeInTheDocument();
     const rule75 = screen.getByText('at 75% or better');
@@ -198,7 +198,7 @@ describe('CriteriaGroupList', () => {
       separator: 'AND',
       groups: [
         group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')])]),
-        group(2, 'all', [box('b', 0.8, [], 2)]),
+        group(2, 'all', [box('b', 0.8, [], [1, 2])]),
         group(3, 'all', [box('c', 0.8, [sub(3, 'Quiz 3')])]),
       ],
     });
@@ -223,7 +223,7 @@ describe('CriteriaGroupList', () => {
     renderList({
       separator: 'OR',
       groups: [
-        group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')], 2)]),
+        group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')], [1, 2])]),
         group(2, 'all', [box('b', 0.7, [sub(2, 'Quiz 2')]), box('c', 0.6, [sub(3, 'Quiz 3')])]),
       ],
     });
@@ -276,7 +276,7 @@ describe('CriteriaGroupList', () => {
 
     it('shows no oval on the placeholder row', () => {
       renderList(
-        { separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')], 2)])] },
+        { separator: 'AND', groups: [group(1, 'all', [box('a', 0.8, [sub(1, 'Quiz 1')], [1, 2])])] },
         new Map([[1, status('Available')]]),
       );
       const [, placeholder] = screen.getAllByRole('listitem');

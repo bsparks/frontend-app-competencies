@@ -31,9 +31,9 @@ export const indexOutline = (outline: CourseOutline) => {
  * A competency's groups are the children of its course-level group, which is the first
  * child by `(ordering, id)` of the root group for that competency. A competency with no
  * such course-level group is left out of the result. Criteria are grouped into rule boxes
- * by effective rule. A criterion whose subsection is missing from `outline` is counted in
- * its box's `hiddenCount` and never named. Each distinct unrecognized rule is reported
- * once per call with `logError`.
+ * by effective rule. A criterion whose subsection is missing from `outline` is listed in its
+ * box's `hiddenCriterionIds` (ascending by id) and never named. Each distinct unrecognized
+ * rule is reported once per call with `logError`.
  */
 export const buildTagGroups = (
   response: CourseCriteriaResponse,
@@ -64,6 +64,7 @@ export const buildTagGroups = (
     });
     return [...boxes].map(([key, { rule, criteria: members }]) => {
       const visible = members.filter(criterion => index.has(criterion.object_id));
+      const hiddenCriterionIds = members.filter(criterion => !index.has(criterion.object_id)).map(criterion => criterion.id);
       return {
         key,
         rule,
@@ -74,7 +75,7 @@ export const buildTagGroups = (
             title: index.get(criterion.object_id)!.title,
           }))
           .sort((a, b) => index.get(a.usageKey)!.position - index.get(b.usageKey)!.position),
-        hiddenCount: members.length - visible.length,
+        hiddenCriterionIds,
       };
     });
   };

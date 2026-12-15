@@ -31,3 +31,15 @@ export const stubResizeObserver = () => {
     { observe: jest.fn(), unobserve: jest.fn(), disconnect: jest.fn() }
   ));
 };
+
+/** Replaces the global `ResizeObserver` with one that reports `width` once, when `observe` is called.
+ * Returns the `disconnect` mock shared by every observer it creates. */
+export const stubResizeObserverWithWidth = (width: number) => {
+  const disconnect = jest.fn();
+  global.ResizeObserver = jest.fn().mockImplementation((callback: ResizeObserverCallback) => ({
+    observe: jest.fn(() => callback([{ contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver)),
+    unobserve: jest.fn(),
+    disconnect,
+  }));
+  return { disconnect };
+};

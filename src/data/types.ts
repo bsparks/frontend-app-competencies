@@ -78,7 +78,7 @@ export interface Subsection {
   criterionId: number; usageKey: string; title: string;
 }
 export interface RuleBox {
-  key: string; rule: EffectiveRule; subsections: Subsection[]; hiddenCount: number;
+  key: string; rule: EffectiveRule; subsections: Subsection[]; hiddenCriterionIds: number[];
 }
 export interface CriteriaGroup {
   id: number; requires: 'all' | 'any'; ruleBoxes: RuleBox[];
@@ -123,4 +123,32 @@ export interface TagStatus {
 export interface CompetencyStatuses {
   criteria: Map<number, CriterionStatus>;
   tags: Map<number, TagStatus>;
+}
+
+/**
+ * One segment of the sunburst. `id` is `tag-<tagId>` or `criterion-<criterionId>`. Angles are in
+ * radians, 0 at 12 o'clock, growing in reading order.
+ */
+export type SunburstNode = SunburstTagNode | SunburstSubsectionNode;
+interface SunburstNodeBase {
+  id: string;
+  status: DisplayStatus;
+  startAngle: number;
+  endAngle: number;
+}
+/**
+ * A tag's `ring` is 0 for a card heading and grows by one per nesting depth. Its own span runs
+ * from `startAngle` to `ownEndAngle` and covers its own subsections, or all of its span when it
+ * has no subsections and no child rows.
+ */
+export interface SunburstTagNode extends SunburstNodeBase {
+  kind: 'tag'; ring: number; ownEndAngle: number;
+}
+/** A subsection has no ring and no own span. */
+export interface SunburstSubsectionNode extends SunburstNodeBase {
+  kind: 'subsection';
+}
+/** The nodes of one taxonomy in reading order, and how many tag rings they use. */
+export interface SunburstTree {
+  nodes: SunburstNode[]; tagRingCount: number;
 }

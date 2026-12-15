@@ -96,6 +96,21 @@ const messages = defineMessages({
     defaultMessage: '{score}%',
     description: 'A subsection score shown in its status oval; {score} is a formatted number; keep the percent sign where the locale puts it',
   },
+  sunburstCaption: {
+    id: 'competencies.progress.sunburstCaption',
+    defaultMessage: 'Competencies demonstrated',
+    description: 'Caption in the center of the competency sunburst chart; shown in capital letters',
+  },
+  sunburstAlt: {
+    id: 'competencies.progress.sunburstAlt',
+    defaultMessage: 'Summary of your competency statuses. The cards below list every competency and its status.',
+    description: 'Text alternative of the competency sunburst chart when the page shows one chart',
+  },
+  sunburstAltWithTaxonomy: {
+    id: 'competencies.progress.sunburstAltWithTaxonomy',
+    defaultMessage: 'Summary of your competency statuses in {taxonomy}. The cards below list every competency and its status.',
+    description: 'Text alternative of a competency sunburst chart when the page shows two charts; {taxonomy} is the taxonomy name',
+  },
 });
 
 export default messages;

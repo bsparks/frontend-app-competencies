@@ -116,7 +116,16 @@ describe('buildTagGroups', () => {
     const boxes = build(base, criteria, { q1: 'Quiz 1' }).get(1)!.groups[0].ruleBoxes;
     expect(boxes).toHaveLength(1);
     expect(boxes[0].subsections).toHaveLength(1);
-    expect(boxes[0].hiddenCount).toBe(3);
+    expect(boxes[0].hiddenCriterionIds).toEqual([2, 3, 4]);
+  });
+
+  it('lists the ids of a rule box\'s hidden criteria in id order', () => {
+    const criteria = [criterion(7, 3, 'gone-7'), criterion(5, 3, 'gone-5'), criterion(6, 3, 'q6')];
+    const boxes = build(base, criteria, { q6: 'Quiz 6' }).get(1)!.groups[0].ruleBoxes;
+    expect(boxes[0].hiddenCriterionIds).toEqual([5, 7]);
+    expect(boxes[0].subsections.map(s => s.title)).toEqual(['Quiz 6']);
+    const visible = build(base, [criterion(1, 3, 'q1')], { q1: 'Quiz 1' }).get(1)!.groups[0].ruleBoxes;
+    expect(visible[0].hiddenCriterionIds).toEqual([]);
   });
 
   it('keeps a group whose criteria are all hidden, with no subsections', () => {
@@ -125,7 +134,7 @@ describe('buildTagGroups', () => {
     expect(result.groups).toHaveLength(1);
     expect(result.groups[0].ruleBoxes).toHaveLength(1);
     expect(result.groups[0].ruleBoxes[0].subsections).toEqual([]);
-    expect(result.groups[0].ruleBoxes[0].hiddenCount).toBe(1);
+    expect(result.groups[0].ruleBoxes[0].hiddenCriterionIds).toEqual([1]);
   });
 
   it('keeps the rule box of a hidden subsection beside the box of a visible one', () => {
@@ -138,10 +147,10 @@ describe('buildTagGroups', () => {
     expect(boxes).toHaveLength(2);
     expect(boxes[0].rule.rulePayload.value).toBe(0.75);
     expect(boxes[0].subsections.map(s => s.title)).toEqual(['Quiz 1']);
-    expect(boxes[0].hiddenCount).toBe(0);
+    expect(boxes[0].hiddenCriterionIds).toEqual([]);
     expect(boxes[1].rule.rulePayload.value).toBe(0.9);
     expect(boxes[1].subsections).toEqual([]);
-    expect(boxes[1].hiddenCount).toBe(1);
+    expect(boxes[1].hiddenCriterionIds).toEqual([2]);
   });
 
   it('leaves out a criterion whose group is not in the response, without throwing', () => {
@@ -165,7 +174,7 @@ describe('buildTagGroups', () => {
     const result = buildTagGroups(makeResponse({ competencies: [competency], groups: base, criteria }), outline);
     const box = result.get(1)!.groups[0].ruleBoxes[0];
     expect(box.subsections.map(s => s.usageKey)).toEqual(['q1']);
-    expect(box.hiddenCount).toBe(1);
+    expect(box.hiddenCriterionIds).toEqual([1]);
   });
 
   it('lists two criteria on one usage key with the same rule as two subsections', () => {
