@@ -81,10 +81,11 @@ const SunburstsInner = ({ sections, statuses }: { sections: TaxonomySection[]; s
 };
 
 /**
- * The summary charts above the competency cards: one chart for one taxonomy, two for two, with one
- * legend after them, and nothing for any other number of taxonomies, while `statuses` is null, or
- * until its own width is known. It makes no request, and dispatches a window resize once the
- * charts show. A failure while drawing renders nothing and is logged, leaving the cards below.
+ * The summary charts above the competency cards, with one legend after them: one chart for one
+ * taxonomy and two for two. It renders nothing for any other number of taxonomies, while
+ * `statuses` is null, or until its own width is known. It makes no request. It dispatches a
+ * window resize once the charts show. A failure while drawing is logged and renders nothing,
+ * leaving the cards below.
  */
 const CompetencySunbursts = ({ sections, statuses }: { sections: TaxonomySection[]; statuses: CompetencyStatuses | null }) => (
   // The fallback must be an element, not null, as in slots.tsx.

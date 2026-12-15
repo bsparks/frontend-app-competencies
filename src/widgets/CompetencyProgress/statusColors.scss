@@ -1,5 +1,5 @@
-// The status colors, defined once for the pills and the chart. statusDisplay.ts imports this file,
-// and both the pills and the chart import statusDisplay.
+// The status colors, defined once for the pills and the chart. Two files import this one:
+// statusDisplay.ts, which the pills and the legend use, and Sunburst.tsx.
 :root {
   --competency-status-available: #cbd5e1;
   --competency-status-partially-attempted: #0a67a3;

@@ -15,8 +15,8 @@ export interface CompetencyProgressPanelProps {
  * frontend-app-learning PR 2291 on. With a `targetUserId`, the subsection ovals, the card heading
  * ovals, and the tag row pills show that learner's statuses; without one, the requesting user's.
  * The cards do not wait for the statuses, and a failed request leaves them without ovals,
- * tag pills' statuses, or the other-course line. Once the statuses load, a summary sunburst for each
- * taxonomy shows above the cards; without them, it does not show.
+ * tag pills' statuses, or the other-course line. Once the statuses load, `CompetencySunbursts`
+ * shows the summary charts above the cards; without the statuses, it shows nothing.
  */
 const CompetencyProgressPanel = ({ courseId, targetUserId }: CompetencyProgressPanelProps) => {
   const { sections, isReady } = useCompetencyCards(courseId);

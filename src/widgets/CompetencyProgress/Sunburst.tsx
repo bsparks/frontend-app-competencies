@@ -3,6 +3,7 @@ import { buildSunburstTree } from '@src/data/buildSunburstTree';
 import type { CompetencyStatuses, TaxonomySection } from '@src/data/types';
 import messages from './messages';
 import { layoutSunburst, sunburstRadii } from './sunburstGeometry';
+import './statusColors.scss';
 import './Sunburst.scss';
 
 // The caption is hidden below this diameter, where it no longer fits the hole.
