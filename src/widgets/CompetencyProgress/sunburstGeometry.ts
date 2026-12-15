@@ -51,11 +51,22 @@ const move = (radius: number, angle: number, command: 'M' | 'L', isRtl: boolean)
   return `${command}${round(isRtl ? -x : x)},${round(-radius * Math.cos(angle))}`;
 };
 
-/** An annular sector from `inner` to `outer` over `[start, end]`; a full circle is two halves. */
+/**
+ * An annular sector from `inner` to `outer` over `[start, end]`. A full circle is one closed path
+ * with a single radial gap at `start`, its arcs drawn as halves so none starts where it ends.
+ */
 const sector = (inner: number, outer: number, start: number, end: number, isRtl: boolean): string => {
   if (end - start >= FULL_CIRCLE - EPSILON) {
     const mid = start + Math.PI;
-    return `${sector(inner, outer, start, mid, isRtl)} ${sector(inner, outer, mid, end, isRtl)}`;
+    return [
+      move(outer, start, 'M', isRtl),
+      arc(outer, start, mid, true, isRtl),
+      arc(outer, mid, end, true, isRtl),
+      move(inner, end, 'L', isRtl),
+      arc(inner, mid, end, false, isRtl),
+      arc(inner, start, mid, false, isRtl),
+      'Z',
+    ].join('');
   }
   return [
     move(outer, start, 'M', isRtl),

@@ -51,10 +51,11 @@ describe('layoutSunburst', () => {
     expect(innerArc.args[0]).toBeCloseTo(radii.hole + radii.ringWidth);
   });
 
-  it('draws a full-circle segment as two half sectors', () => {
+  it('draws a full-circle segment as one path with a single gap at its start', () => {
     const [segment] = layoutSunburst([node({ endAngle: 2 * Math.PI, ownEndAngle: 2 * Math.PI })], 2, DIAMETER, false);
     const commands = parse(segment.d);
-    expect(commands.filter(c => c.type === 'M')).toHaveLength(2);
+    expect(commands.filter(c => c.type === 'M')).toHaveLength(1);
+    expect(commands.filter(c => c.type === 'Z')).toHaveLength(1);
     expect(arcs(segment.d)).toHaveLength(4);
     commands.forEach((c, i) => {
       if (c.type === 'A') {
@@ -63,6 +64,38 @@ describe('layoutSunburst', () => {
         expect(Math.hypot(end[0] - start[0], end[1] - start[1])).toBeGreaterThan(1);
       }
     });
+    // The one line runs from the outer radius to the inner radius at 12 o'clock, the start angle.
+    const lines = commands.filter(c => c.type === 'L');
+    expect(lines).toHaveLength(1);
+    const [lineEnd] = lines.map(c => c.args);
+    const outerStart = points(segment.d)[0];
+    expect(radius(outerStart)).toBeCloseTo(radii.bandOuter);
+    expect(outerStart[0]).toBeCloseTo(0);
+    expect(outerStart[1]).toBeLessThan(0);
+    expect(radius(lineEnd)).toBeCloseTo(radii.hole);
+    expect(lineEnd[0]).toBeCloseTo(0);
+    expect(lineEnd[1]).toBeLessThan(0);
+    // Nothing is drawn as a line at 6 o'clock, the opposite angle.
+    lines.forEach(({ args }) => expect(args[1]).toBeLessThan(0));
+    const sweeps = arcs(segment.d).map(a => a.args[4]);
+    expect(sweeps).toEqual([1, 1, 0, 0]);
+    expect(arcs(segment.d).map(a => a.args[0])).toEqual([
+      expect.closeTo(radii.bandOuter), expect.closeTo(radii.bandOuter), expect.closeTo(radii.hole), expect.closeTo(radii.hole),
+    ]);
+  });
+
+  it('mirrors a full-circle segment in right-to-left', () => {
+    const input = [node({ endAngle: 2 * Math.PI, ownEndAngle: 2 * Math.PI })];
+    const [ltr] = layoutSunburst(input, 2, DIAMETER, false);
+    const [rtl] = layoutSunburst(input, 2, DIAMETER, true);
+    const a = points(ltr.d);
+    const b = points(rtl.d);
+    expect(b).toHaveLength(a.length);
+    a.forEach(([x, y], j) => {
+      expect(b[j][0]).toBeCloseTo(-x);
+      expect(b[j][1]).toBeCloseTo(y);
+    });
+    arcs(ltr.d).forEach((arc, j) => expect(arcs(rtl.d)[j].args[4]).toBe(1 - arc.args[4]));
   });
 
   it('sets the large-arc flag for a span over half the circle', () => {
