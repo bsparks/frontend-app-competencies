@@ -50,7 +50,7 @@ const Sunburst = (
         </svg>
         {diameter >= MIN_CAPTION_DIAMETER && (
           <div
-            className="competency-sunburst-caption position-absolute text-uppercase small font-weight-bold text-center"
+            className="competency-sunburst-caption position-absolute d-flex justify-content-center text-uppercase micro font-weight-bold text-center"
             style={{ width: 2 * sunburstRadii(diameter, tagRingCount).hole }}
             aria-hidden="true"
           >

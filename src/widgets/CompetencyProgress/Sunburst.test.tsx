@@ -93,6 +93,8 @@ describe('Sunburst', () => {
     const caption = wide.container.querySelector('.competency-sunburst-caption');
     expect(caption).toHaveTextContent('Competencies demonstrated');
     expect(caption).toHaveAttribute('aria-hidden', 'true');
+    expect(caption).toHaveClass('micro', 'text-uppercase', 'font-weight-bold', 'text-center', 'justify-content-center');
+    expect(caption).not.toHaveClass('small');
     wide.unmount();
     expect(renderChart(319).container.querySelector('.competency-sunburst-caption')).toBeNull();
   });
