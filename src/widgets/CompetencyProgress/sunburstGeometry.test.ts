@@ -1,4 +1,4 @@
-import type { SunburstNode } from '@src/data/types';
+import type { SunburstSubsectionNode, SunburstTagNode } from '@src/data/types';
 import { layoutSunburst, sunburstRadii } from './sunburstGeometry';
 
 interface Command {
@@ -14,15 +14,23 @@ const arcs = (d: string) => parse(d).filter(c => c.type === 'A');
 const points = (d: string) => parse(d).filter(c => c.type !== 'Z').map(c => c.args.slice(-2));
 const radius = ([x, y]: number[]) => Math.hypot(x, y);
 
-const node = (overrides: Partial<SunburstNode> = {}): SunburstNode => ({
+const tagNode = (overrides: Partial<SunburstTagNode> = {}): SunburstTagNode => ({
   id: 'tag-1',
   kind: 'tag',
   status: 'Available',
   ring: 0,
   startAngle: 0,
   endAngle: Math.PI / 2,
-  ownStartAngle: 0,
   ownEndAngle: Math.PI / 2,
+  ...overrides,
+});
+
+const subsectionNode = (overrides: Partial<SunburstSubsectionNode> = {}): SunburstSubsectionNode => ({
+  id: 'criterion-1',
+  kind: 'subsection',
+  status: 'Available',
+  startAngle: 0,
+  endAngle: Math.PI / 2,
   ...overrides,
 });
 
@@ -41,7 +49,7 @@ describe('sunburstRadii', () => {
 
 describe('layoutSunburst', () => {
   it('draws a plain segment as two arcs and two lines', () => {
-    const [segment] = layoutSunburst([node({ ring: 1 })], 2, DIAMETER, false);
+    const [segment] = layoutSunburst([tagNode({ ring: 1 })], 2, DIAMETER, false);
     const commands = parse(segment.d);
     expect(commands.filter(c => c.type === 'A')).toHaveLength(2);
     expect(commands.filter(c => c.type === 'L')).toHaveLength(1);
@@ -52,7 +60,7 @@ describe('layoutSunburst', () => {
   });
 
   it('draws a full-circle segment as one path with a single gap at its start', () => {
-    const [segment] = layoutSunburst([node({ endAngle: 2 * Math.PI, ownEndAngle: 2 * Math.PI })], 2, DIAMETER, false);
+    const [segment] = layoutSunburst([tagNode({ endAngle: 2 * Math.PI, ownEndAngle: 2 * Math.PI })], 2, DIAMETER, false);
     const commands = parse(segment.d);
     expect(commands.filter(c => c.type === 'M')).toHaveLength(1);
     expect(commands.filter(c => c.type === 'Z')).toHaveLength(1);
@@ -85,7 +93,7 @@ describe('layoutSunburst', () => {
   });
 
   it('mirrors a full-circle segment in right-to-left', () => {
-    const input = [node({ endAngle: 2 * Math.PI, ownEndAngle: 2 * Math.PI })];
+    const input = [tagNode({ endAngle: 2 * Math.PI, ownEndAngle: 2 * Math.PI })];
     const [ltr] = layoutSunburst(input, 2, DIAMETER, false);
     const [rtl] = layoutSunburst(input, 2, DIAMETER, true);
     const a = points(ltr.d);
@@ -99,24 +107,24 @@ describe('layoutSunburst', () => {
   });
 
   it('sets the large-arc flag for a span over half the circle', () => {
-    const [big] = layoutSunburst([node({ endAngle: 1.5 * Math.PI, ownEndAngle: 1.5 * Math.PI })], 2, DIAMETER, false);
-    const [small] = layoutSunburst([node({ endAngle: Math.PI / 2, ownEndAngle: Math.PI / 2 })], 2, DIAMETER, false);
+    const [big] = layoutSunburst([tagNode({ endAngle: 1.5 * Math.PI, ownEndAngle: 1.5 * Math.PI })], 2, DIAMETER, false);
+    const [small] = layoutSunburst([tagNode({ endAngle: Math.PI / 2, ownEndAngle: Math.PI / 2 })], 2, DIAMETER, false);
     arcs(big.d).forEach(({ args }) => expect(args[3]).toBe(1));
     arcs(small.d).forEach(({ args }) => expect(args[3]).toBe(0));
   });
 
   it('extends a leaf tag to the outer edge of the competency band', () => {
-    const [segment] = layoutSunburst([node({ ring: 1 })], 2, DIAMETER, false);
+    const [segment] = layoutSunburst([tagNode({ ring: 1 })], 2, DIAMETER, false);
     expect(Math.max(...points(segment.d).map(radius))).toBeCloseTo(radii.bandOuter);
   });
 
   it('draws a tag with only child rows one ring deep', () => {
-    const [segment] = layoutSunburst([node({ ring: 0, ownEndAngle: 0 })], 2, DIAMETER, false);
+    const [segment] = layoutSunburst([tagNode({ ring: 0, ownEndAngle: 0 })], 2, DIAMETER, false);
     expect(Math.max(...points(segment.d).map(radius))).toBeCloseTo(radii.hole + radii.ringWidth);
   });
 
   it('draws a tag with own subsections and rows as one path of three arcs and three lines', () => {
-    const [segment] = layoutSunburst([node({ ring: 0, ownEndAngle: Math.PI / 4 })], 2, DIAMETER, false);
+    const [segment] = layoutSunburst([tagNode({ ring: 0, ownEndAngle: Math.PI / 4 })], 2, DIAMETER, false);
     const commands = parse(segment.d);
     expect(commands.filter(c => c.type === 'M')).toHaveLength(1);
     expect(commands.filter(c => c.type === 'A')).toHaveLength(3);
@@ -130,7 +138,7 @@ describe('layoutSunburst', () => {
   });
 
   it('draws a full-circle tag with own subsections and rows without a degenerate arc', () => {
-    const [segment] = layoutSunburst([node({ endAngle: 2 * Math.PI, ownEndAngle: (4 * Math.PI) / 3 })], 2, DIAMETER, false);
+    const [segment] = layoutSunburst([tagNode({ endAngle: 2 * Math.PI, ownEndAngle: (4 * Math.PI) / 3 })], 2, DIAMETER, false);
     const commands = parse(segment.d);
     expect(commands.filter(c => c.type === 'M')).toHaveLength(1);
     expect(commands.filter(c => c.type === 'Z')).toHaveLength(1);
@@ -146,21 +154,21 @@ describe('layoutSunburst', () => {
   });
 
   it('draws a subsection from the subsection ring inner radius to the outer radius', () => {
-    const [segment] = layoutSunburst([node({ kind: 'subsection', ring: -1 })], 2, DIAMETER, false);
+    const [segment] = layoutSunburst([subsectionNode()], 2, DIAMETER, false);
     const rs = points(segment.d).map(radius);
     expect(Math.min(...rs)).toBeCloseTo(radii.subsectionInner);
     expect(Math.max(...rs)).toBeCloseTo(radii.outer);
   });
 
   it('starts the first segment at 12 o\'clock', () => {
-    const [segment] = layoutSunburst([node()], 2, DIAMETER, false);
+    const [segment] = layoutSunburst([tagNode()], 2, DIAMETER, false);
     const [x, y] = points(segment.d)[0];
     expect(x).toBeCloseTo(0);
     expect(y).toBeCloseTo(-radii.bandOuter);
   });
 
   it('mirrors x and flips the sweep in right-to-left', () => {
-    const input = [node({ ring: 1, ownEndAngle: Math.PI / 4 }), node({ id: 'tag-2', endAngle: 2 * Math.PI, ownEndAngle: 2 * Math.PI })];
+    const input = [tagNode({ ring: 1, ownEndAngle: Math.PI / 4 }), tagNode({ id: 'tag-2', endAngle: 2 * Math.PI, ownEndAngle: 2 * Math.PI })];
     const ltr = layoutSunburst(input, 2, DIAMETER, false);
     const rtl = layoutSunburst(input, 2, DIAMETER, true);
     ltr.forEach((segment, i) => {
@@ -176,15 +184,12 @@ describe('layoutSunburst', () => {
     });
   });
 
-  it('returns one segment per node, in order, with its id, kind, status, and ring', () => {
+  it('returns one segment per node, in order, carrying the node\'s fields and a path', () => {
     const input = [
-      node({ id: 'tag-1', ring: 0, status: 'Demonstrated' }),
-      node({ id: 'criterion-2', kind: 'subsection', ring: -1, status: 'PartiallyAttempted' }),
+      tagNode({ id: 'tag-1', ring: 0, status: 'Demonstrated' }),
+      subsectionNode({ id: 'criterion-2', status: 'PartiallyAttempted' }),
     ];
     const result = layoutSunburst(input, 2, DIAMETER, false);
-    expect(result.map(({ id, kind, status, ring }) => ({ id, kind, status, ring }))).toEqual([
-      { id: 'tag-1', kind: 'tag', status: 'Demonstrated', ring: 0 },
-      { id: 'criterion-2', kind: 'subsection', status: 'PartiallyAttempted', ring: -1 },
-    ]);
+    expect(result).toEqual(input.map(candidate => ({ ...candidate, d: expect.stringMatching(/^M.*Z$/) })));
   });
 });

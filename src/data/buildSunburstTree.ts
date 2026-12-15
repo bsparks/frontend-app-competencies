@@ -1,31 +1,29 @@
 import type { CardNode, CompetencyStatuses, SunburstNode, SunburstTree, TaxonomySection } from './types';
 
-/** The criterion ids of a tag's own subsections: group by group, rule box by rule box, named ones then hidden ones. */
-const ownCriterionIds = (card: CardNode): number[] => (
+/** A tag's own subsections: group by group, rule box by rule box, named ones then hidden ones. */
+const ownCriteria = (card: CardNode): { criterionId: number; hidden: boolean }[] => (
   (card.groups?.groups ?? []).flatMap(group => group.ruleBoxes.flatMap(box => [
-    ...box.subsections.map(subsection => subsection.criterionId),
-    ...box.hiddenCriterionIds,
+    ...box.subsections.map(subsection => ({ criterionId: subsection.criterionId, hidden: false })),
+    ...box.hiddenCriterionIds.map(criterionId => ({ criterionId, hidden: true })),
   ]))
 );
 
 /**
- * Lays one taxonomy's cards out as sunburst nodes.
+ * Lays one taxonomy's cards out as sunburst nodes, in reading order: a tag, its subsections, then
+ * each child row's subtree.
  *
  * Card headings share the full circle equally, in card order. A tag's children are its own
- * subsections, then its child rows, and each gets an equal share of the tag's angle. A tag with
- * no subsections and no child rows has an own span equal to its whole span. A status missing
- * from `statuses` is `Available`. A hidden subsection takes the status found in
- * `statuses.criteria`, and is `Available` only because the statuses builder never writes an
- * entry for one. Nodes come in reading order: a tag, its subsections, then each child row's
- * subtree. `tagRingCount` is the deepest tag ring plus one.
+ * subsections, then its child rows, and each gets an equal share of the tag's angle. A status
+ * missing from `statuses` is `Available`, and a hidden subsection is `Available` whatever
+ * `statuses` holds. `tagRingCount` is the deepest tag ring plus one.
  */
 export const buildSunburstTree = (section: TaxonomySection, statuses: CompetencyStatuses): SunburstTree => {
   const nodes: SunburstNode[] = [];
   let tagRingCount = 0;
 
   const addTag = (card: CardNode, startAngle: number, endAngle: number, ring: number) => {
-    const criterionIds = ownCriterionIds(card);
-    const childCount = criterionIds.length + card.children.length;
+    const criteria = ownCriteria(card);
+    const childCount = criteria.length + card.children.length;
     const share = (endAngle - startAngle) / childCount;
     tagRingCount = Math.max(tagRingCount, ring + 1);
     nodes.push({
@@ -35,24 +33,20 @@ export const buildSunburstTree = (section: TaxonomySection, statuses: Competency
       ring,
       startAngle,
       endAngle,
-      ownStartAngle: startAngle,
-      ownEndAngle: childCount === 0 ? endAngle : startAngle + criterionIds.length * share,
+      ownEndAngle: childCount === 0 ? endAngle : startAngle + criteria.length * share,
     });
-    criterionIds.forEach((criterionId, i) => {
+    criteria.forEach(({ criterionId, hidden }, i) => {
       const start = startAngle + i * share;
       nodes.push({
         id: `criterion-${criterionId}`,
         kind: 'subsection',
-        status: statuses.criteria.get(criterionId)?.status ?? 'Available',
-        ring: -1,
+        status: hidden ? 'Available' : statuses.criteria.get(criterionId)?.status ?? 'Available',
         startAngle: start,
         endAngle: start + share,
-        ownStartAngle: start,
-        ownEndAngle: start + share,
       });
     });
     card.children.forEach((child, i) => {
-      const start = startAngle + (criterionIds.length + i) * share;
+      const start = startAngle + (criteria.length + i) * share;
       addTag(child, start, start + share, ring + 1);
     });
   };

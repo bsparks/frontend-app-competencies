@@ -5,7 +5,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 
 import {
-  bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeProgress, makeResponse, makeStatuses,
+  ancestorId, bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeProgress, makeResponse, makeStatuses, tagStatus,
 } from '@src/tests/competencyFixtures';
 import {
   collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors, stubResizeObserver, stubResizeObserverWithWidth,
@@ -403,6 +403,54 @@ describe('CompetencyProgressPanel', () => {
       expect(charts[1]).toHaveAccessibleName(/in Workplace Skills\./);
       expect(container.querySelectorAll('.competency-sunburst-legend')).toHaveLength(1);
       charts.forEach(chart => expect(follows(chart, firstHeading())).toBe(true));
+    });
+
+    const segment = (container: HTMLElement, id: string) => container.querySelector(`path[data-segment-id="${id}"]`);
+
+    it('draws a competency whose score is hidden from the learner, and its ancestor, as Available', async () => {
+      const maskedKey = 'block-v1:edX+DemoX+Demo_Course+type@sequential+block@masked';
+      const analysis = { ...criterion(2, 2), object_id: maskedKey };
+      const criticalThinking = ancestorId('Critical Thinking');
+      axiosMock.onGet(criteriaUrl).reply(200, makeResponse({
+        taxonomies: [{ id: 1, name: 'Workplace Skills' }],
+        competencies: [
+          makeCompetency(2, 1, ['Critical Thinking', 'Analysis']),
+          makeCompetency(3, 1, ['Critical Thinking', 'Inference']),
+        ],
+        groups: makeGroupChain([2, 3]),
+        criteria: [analysis, criterion(3, 3)],
+      }));
+      axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline: makeOutline({ [usageKey]: 'Quiz A', [maskedKey]: 'Quiz B' }) });
+      axiosMock.onGet(statusesUrl).reply(200, makeStatuses({ 2: 'Demonstrated', 3: 'Demonstrated' }, [
+        tagStatus(2, 'Demonstrated'), tagStatus(3, 'Demonstrated'), tagStatus(criticalThinking, 'Demonstrated'),
+      ]));
+      axiosMock.onGet(progressUrl).reply(200, makeProgress([
+        { block_key: usageKey, percent_graded: 0.95 }, { block_key: maskedKey, percent_graded: 0.95, show_grades: false },
+      ]));
+
+      const { container } = renderPanel();
+
+      await screen.findByRole('img');
+      expect(segment(container, 'tag-2')).toHaveAttribute('data-status', 'Available');
+      expect(segment(container, `tag-${criticalThinking}`)).toHaveAttribute('data-status', 'Available');
+      expect(segment(container, 'tag-3')).toHaveAttribute('data-status', 'Demonstrated');
+    });
+
+    it('draws a hidden subsection as Available although a status is recorded for it', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, makeResponse({
+        taxonomies: [{ id: 1, name: 'Workplace Skills' }],
+        competencies: [makeCompetency(1, 1, ['Communication'])],
+        groups: makeGroupChain([1]),
+        criteria: [{ ...criterion(1, 1), object_id: 'block-v1:edX+DemoX+Demo_Course+type@sequential+block@hidden' }],
+      }));
+      axiosMock.onGet(statusesUrl).reply(200, makeStatuses({ 1: 'Demonstrated' }));
+      axiosMock.onGet(progressUrl).reply(200, progress);
+
+      const { container } = renderPanel();
+
+      await screen.findByRole('img');
+      expect(screen.getByText('1 more subsection that isn\'t visible to you')).toBeInTheDocument();
+      expect(segment(container, 'criterion-1')).toHaveAttribute('data-status', 'Available');
     });
 
     it('dispatches a window resize when the sunburst appears', async () => {

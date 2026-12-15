@@ -4,7 +4,7 @@ import {
   ancestorId, bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
 } from '@src/tests/competencyFixtures';
 import type {
-  CompetencyStatuses, CriterionStatus, DisplayStatus, RawCriterion, RawGroup, SunburstNode, SunburstTree, TagStatus,
+  CompetencyStatuses, CriterionStatus, DisplayStatus, RawCriterion, RawGroup, SunburstNode, SunburstTagNode, SunburstTree, TagStatus,
 } from '@src/data/types';
 
 const TAU = 2 * Math.PI;
@@ -35,6 +35,16 @@ const node = (tree: SunburstTree, id: string): SunburstNode => {
   return found!;
 };
 
+const tagNode = (tree: SunburstTree, id: string): SunburstTagNode => {
+  const found = node(tree, id);
+  expect(found.kind).toBe('tag');
+  return found as SunburstTagNode;
+};
+
+const tagNodes = (tree: SunburstTree): SunburstTagNode[] => tree.nodes.filter(
+  (candidate): candidate is SunburstTagNode => candidate.kind === 'tag',
+);
+
 const expectSpan = (found: SunburstNode, start: number, end: number) => {
   expect(found.startAngle).toBeCloseTo(start);
   expect(found.endAngle).toBeCloseTo(end);
@@ -54,12 +64,12 @@ describe('buildSunburstTree', () => {
       makeCompetency(3, 1, ['Critical Thinking', 'Inference']),
       makeCompetency(4, 1, ['Problem Solving', 'Problem Definition', 'Root Cause Analysis']),
     ]);
-    const headings = tree.nodes.filter(n => n.ring === 0);
+    const headings = tagNodes(tree).filter(n => n.ring === 0);
     expect(headings.map(n => n.id)).toEqual(['tag-1', tagId('Critical Thinking'), tagId('Problem Solving', 'Problem Definition')]);
     expectSpan(headings[0], 0, TAU / 3);
     expectSpan(headings[1], TAU / 3, (2 * TAU) / 3);
     expectSpan(headings[2], (2 * TAU) / 3, TAU);
-    expect(tree.nodes.filter(n => n.ring === 1).map(n => n.id)).toEqual(['tag-2', 'tag-3', 'tag-4']);
+    expect(tagNodes(tree).filter(n => n.ring === 1).map(n => n.id)).toEqual(['tag-2', 'tag-3', 'tag-4']);
     expect(tree.nodes.some(n => n.id === tagId('Problem Solving'))).toBe(false);
     expect(tree.tagRingCount).toBe(2);
   });
@@ -69,15 +79,14 @@ describe('buildSunburstTree', () => {
       [makeCompetency(1, 1, ['Communication'])],
       { groups: makeGroupChain([1]), criteria: [criterion(1, 1, 'a')], keys: ['a'] },
     );
-    const communication = node(tree, 'tag-1');
-    expect(communication.ownStartAngle).toBeCloseTo(communication.startAngle);
+    const communication = tagNode(tree, 'tag-1');
     expect(communication.ownEndAngle).toBeCloseTo(communication.endAngle);
   });
 
   it('draws only the card\'s own levels of a deep taxonomy', () => {
     const tree = build([makeCompetency(6, 1, ['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5', 'Level 6'])]);
     expect(ids(tree, 'tag')).toEqual([tagId('Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5'), 'tag-6']);
-    expect(tree.nodes.map(n => n.ring)).toEqual([0, 1]);
+    expect(tagNodes(tree).map(n => n.ring)).toEqual([0, 1]);
     expectSpan(tree.nodes[0], 0, TAU);
   });
 
@@ -87,14 +96,13 @@ describe('buildSunburstTree', () => {
       makeCompetency(1, 1, ['Problem Solving', 'Strategy Selection']),
       makeCompetency(2, 1, ['Problem Solving', 'Problem Definition', 'Root Cause Analysis']),
     ]);
-    expect(tree.nodes.map(n => [n.id, n.ring])).toEqual([
+    expect(tagNodes(tree).map(n => [n.id, n.ring])).toEqual([
       [tagId('Problem Solving'), 0], ['tag-1', 1], [problemDefinition, 1], ['tag-2', 2],
     ]);
     expectSpan(node(tree, 'tag-1'), 0, Math.PI);
     expectSpan(node(tree, problemDefinition), Math.PI, TAU);
     expectSpan(node(tree, 'tag-2'), Math.PI, TAU);
-    const strategySelection = node(tree, 'tag-1');
-    expect(strategySelection.ownStartAngle).toBeCloseTo(0);
+    const strategySelection = tagNode(tree, 'tag-1');
     expect(strategySelection.ownEndAngle).toBeCloseTo(Math.PI);
   });
 
@@ -106,7 +114,7 @@ describe('buildSunburstTree', () => {
       makeCompetency(3, 1, [...chain, 'Level 6 B']),
     ]);
     expect(tree.tagRingCount).toBe(6);
-    expect(tree.nodes.map(n => n.ring)).toEqual([0, 1, 1, 2, 3, 4, 5, 5]);
+    expect(tagNodes(tree).map(n => n.ring)).toEqual([0, 1, 1, 2, 3, 4, 5, 5]);
     expectSpan(node(tree, tagId(...chain.slice(0, 3))), Math.PI, TAU);
     expectSpan(node(tree, tagId(...chain.slice(0, 4))), Math.PI, TAU);
     expectSpan(node(tree, tagId(...chain)), Math.PI, TAU);
@@ -193,7 +201,7 @@ describe('buildSunburstTree', () => {
     expectSpan(node(tree, 'criterion-2'), Math.PI, TAU);
   });
 
-  it('draws a hidden subsection from its entry when the statuses map has one', () => {
+  it('draws a hidden subsection as Available whatever the statuses map holds', () => {
     const emptyGroup: RawGroup = { id: 98, tag_id: 1, parent_id: 12, name: 'Empty', logic_operator: 'AND', ordering: 1 };
     const tree = build(
       [makeCompetency(1, 1, ['Communication'])],
@@ -203,7 +211,7 @@ describe('buildSunburstTree', () => {
         statuses: { criteria: new Map([[1, criterionStatus('Demonstrated')]]), tags: new Map() },
       },
     );
-    expect(node(tree, 'criterion-1').status).toBe('Demonstrated');
+    expect(node(tree, 'criterion-1').status).toBe('Available');
   });
 
   it('reads each node\'s status from the maps and defaults to Available', () => {
@@ -270,8 +278,7 @@ describe('buildSunburstTree', () => {
     expect(tree.nodes.map(n => n.id)).toEqual([
       'tag-1', 'criterion-1', 'criterion-2', problemDefinition, 'tag-2', 'criterion-3',
     ]);
-    const heading = node(tree, 'tag-1');
-    expect(heading.ownStartAngle).toBeCloseTo(0);
+    const heading = tagNode(tree, 'tag-1');
     expect(heading.ownEndAngle).toBeCloseTo((2 * TAU) / 3);
     expectSpan(node(tree, problemDefinition), (2 * TAU) / 3, TAU);
   });
@@ -279,7 +286,6 @@ describe('buildSunburstTree', () => {
   it('treats a tag with criteria but no groups as a leaf', () => {
     const tree = build([makeCompetency(1, 1, ['Communication'])]);
     expect(tree.nodes.map(n => n.kind)).toEqual(['tag']);
-    expect(tree.nodes[0].ownStartAngle).toBeCloseTo(0);
-    expect(tree.nodes[0].ownEndAngle).toBeCloseTo(TAU);
+    expect(tagNode(tree, 'tag-1').ownEndAngle).toBeCloseTo(TAU);
   });
 });

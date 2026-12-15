@@ -78,7 +78,7 @@ export interface Subsection {
   criterionId: number; usageKey: string; title: string;
 }
 export interface RuleBox {
-  key: string; rule: EffectiveRule; subsections: Subsection[]; hiddenCount: number; hiddenCriterionIds: number[];
+  key: string; rule: EffectiveRule; subsections: Subsection[]; hiddenCriterionIds: number[];
 }
 export interface CriteriaGroup {
   id: number; requires: 'all' | 'any'; ruleBoxes: RuleBox[];
@@ -126,21 +126,27 @@ export interface CompetencyStatuses {
 }
 
 /**
- * One segment of the sunburst. `id` is `tag-<tagId>` or `criterion-<criterionId>`. `ring` is 0
- * for a card heading and grows by one per nesting depth; a subsection has ring -1. Angles are in
- * radians, 0 at 12 o'clock, growing in reading order. A tag's own span covers its own
- * subsections, or all of its span when it has no subsections and no child rows. A subsection's
- * own span equals its span.
+ * One segment of the sunburst. `id` is `tag-<tagId>` or `criterion-<criterionId>`. Angles are in
+ * radians, 0 at 12 o'clock, growing in reading order.
  */
-export interface SunburstNode {
+export type SunburstNode = SunburstTagNode | SunburstSubsectionNode;
+interface SunburstNodeBase {
   id: string;
-  kind: 'tag' | 'subsection';
   status: DisplayStatus;
-  ring: number;
   startAngle: number;
   endAngle: number;
-  ownStartAngle: number;
-  ownEndAngle: number;
+}
+/**
+ * A tag's `ring` is 0 for a card heading and grows by one per nesting depth. Its own span runs
+ * from `startAngle` to `ownEndAngle` and covers its own subsections, or all of its span when it
+ * has no subsections and no child rows.
+ */
+export interface SunburstTagNode extends SunburstNodeBase {
+  kind: 'tag'; ring: number; ownEndAngle: number;
+}
+/** A subsection has no ring and no own span. */
+export interface SunburstSubsectionNode extends SunburstNodeBase {
+  kind: 'subsection';
 }
 /** The nodes of one taxonomy in reading order, and how many tag rings they use. */
 export interface SunburstTree {

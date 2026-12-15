@@ -85,6 +85,50 @@ describe('Sunburst', () => {
     expect(renderChart(319).container.querySelector('.competency-sunburst-caption')).toBeNull();
   });
 
+  describe('caption fit', () => {
+    const originalClientWidth = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!;
+    const originalScrollWidth = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth')!;
+    // The hole is 2 * 0.46 * 0.32 = 0.2944 times the diameter: about 94px at 320px and 124px at 420px.
+    const WORD_WIDTH = 110;
+
+    const stubWidths = (scrollWidth: number) => {
+      Object.defineProperty(Element.prototype, 'clientWidth', {
+        configurable: true,
+        get() {
+          return parseFloat((this as HTMLElement).style.width) || 0;
+        },
+      });
+      Object.defineProperty(Element.prototype, 'scrollWidth', { configurable: true, get: () => scrollWidth });
+    };
+
+    afterEach(() => {
+      Object.defineProperty(Element.prototype, 'clientWidth', originalClientWidth);
+      Object.defineProperty(Element.prototype, 'scrollWidth', originalScrollWidth);
+    });
+
+    it('hides the caption when a word is wider than the hole', () => {
+      stubWidths(WORD_WIDTH);
+      const { container } = renderChart(320);
+      const caption = container.querySelector('.competency-sunburst-caption') as HTMLElement;
+      expect(caption).toBeInTheDocument();
+      expect(caption).not.toBeVisible();
+    });
+
+    it('shows the caption again when the chart grows to fit it', () => {
+      stubWidths(WORD_WIDTH);
+      const chart = (diameter: number) => (
+        <IntlProvider locale="en">
+          <Sunburst section={section} statuses={statuses} diameter={diameter} showTaxonomyName={false} />
+        </IntlProvider>
+      );
+      const { container, rerender } = render(chart(320));
+      const caption = () => container.querySelector('.competency-sunburst-caption') as HTMLElement;
+      expect(caption()).not.toBeVisible();
+      rerender(chart(420));
+      expect(caption()).toBeVisible();
+    });
+  });
+
   it('draws counterclockwise in a right-to-left locale', () => {
     const firstArcSweep = (container: HTMLElement) => container
       .querySelector('path[data-ring="0"]')!.getAttribute('d')!.split('A')[1].split(',')[4];

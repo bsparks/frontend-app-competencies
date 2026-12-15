@@ -1,17 +1,11 @@
-import type { DisplayStatus, SunburstNode } from '@src/data/types';
+import type { SunburstNode, SunburstTagNode } from '@src/data/types';
 
-/** One drawable segment: the node's id, kind, status and ring, with its SVG path data `d`. */
-export interface SunburstSegment {
-  id: string;
-  kind: 'tag' | 'subsection';
-  status: DisplayStatus;
-  ring: number;
-  d: string;
-}
+/** One drawable segment: a node with its SVG path data `d`. */
+export type SunburstSegment = SunburstNode & { d: string };
 
 /**
- * The radii of the chart, in px: outer edge, centre hole, competency band edge, one tag ring's
- * width, and the subsection ring's inner edge.
+ * The radii of the chart, in px: the outer edge, the center hole, the outer edge of the
+ * competency band, the width of one tag ring, and the inner edge of the subsection ring.
  */
 export interface SunburstRadii {
   outer: number;
@@ -26,10 +20,7 @@ const SUBSECTION_SPACE = 2;
 const FULL_CIRCLE = Math.PI * 2;
 const EPSILON = 1e-6;
 
-/**
- * Returns the radii of the chart for a diameter: the outer edge, the centre hole, the outer edge
- * of the competency band, the width of one tag ring, and the inner edge of the subsection ring.
- */
+/** Returns the radii of the chart for a diameter and a number of tag rings. */
 export const sunburstRadii = (diameter: number, tagRingCount: number): SunburstRadii => {
   const outer = diameter * 0.46;
   const hole = outer * 0.32;
@@ -88,7 +79,7 @@ const sector = (inner: number, outer: number, start: number, end: number, isRtl:
  * node tree guarantees. A full-circle span draws its inner arc as two halves.
  */
 const steppedSector = (
-  inner: number, ringOuter: number, bandOuter: number, node: SunburstNode, isRtl: boolean,
+  inner: number, ringOuter: number, bandOuter: number, node: SunburstTagNode, isRtl: boolean,
 ): string => [
   move(bandOuter, node.startAngle, 'M', isRtl),
   arc(bandOuter, node.startAngle, node.ownEndAngle, true, isRtl),
@@ -105,14 +96,14 @@ const steppedSector = (
 ].join('');
 
 /**
- * Turns nodes into SVG paths centred on the origin, one segment per node and in the same order.
+ * Turns nodes into SVG paths centered on the origin, one segment per node and in the same order.
  * Angles run clockwise from 12 o'clock, or counterclockwise when `isRtl` is true.
  */
 export const layoutSunburst = (
   nodes: SunburstNode[], tagRingCount: number, diameter: number, isRtl: boolean,
 ): SunburstSegment[] => {
   const { outer, hole, bandOuter, ringWidth, subsectionInner } = sunburstRadii(diameter, tagRingCount);
-  return nodes.map((node) => {
+  return nodes.map((node): SunburstSegment => {
     let d: string;
     if (node.kind === 'subsection') {
       d = sector(subsectionInner, outer, node.startAngle, node.endAngle, isRtl);
@@ -121,12 +112,12 @@ export const layoutSunburst = (
       const ringOuter = inner + ringWidth;
       if (Math.abs(node.ownEndAngle - node.endAngle) < EPSILON) {
         d = sector(inner, bandOuter, node.startAngle, node.endAngle, isRtl);
-      } else if (node.ownEndAngle - node.ownStartAngle < EPSILON) {
+      } else if (node.ownEndAngle - node.startAngle < EPSILON) {
         d = sector(inner, ringOuter, node.startAngle, node.endAngle, isRtl);
       } else {
         d = steppedSector(inner, ringOuter, bandOuter, node, isRtl);
       }
     }
-    return { id: node.id, kind: node.kind, status: node.status, ring: node.ring, d };
+    return { ...node, d };
   });
 };
