@@ -119,6 +119,16 @@ describe('buildTagGroups', () => {
     expect(boxes[0].hiddenCount).toBe(3);
   });
 
+  it('lists the ids of a rule box\'s hidden criteria in id order', () => {
+    const criteria = [criterion(7, 3, 'gone-7'), criterion(5, 3, 'gone-5'), criterion(6, 3, 'q6')];
+    const boxes = build(base, criteria, { q6: 'Quiz 6' }).get(1)!.groups[0].ruleBoxes;
+    expect(boxes[0].hiddenCriterionIds).toEqual([5, 7]);
+    expect(boxes[0].hiddenCount).toBe(2);
+    expect(boxes[0].subsections.map(s => s.title)).toEqual(['Quiz 6']);
+    const visible = build(base, [criterion(1, 3, 'q1')], { q1: 'Quiz 1' }).get(1)!.groups[0].ruleBoxes;
+    expect(visible[0].hiddenCriterionIds).toEqual([]);
+  });
+
   it('keeps a group whose criteria are all hidden, with no subsections', () => {
     const criteria = [criterion(1, 3, 'gone')];
     const result = build(base, criteria, {}).get(1)!;

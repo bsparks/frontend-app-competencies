@@ -18,6 +18,7 @@ const groups = (rule = 0.8, title = 'Quiz 1'): TagGroups => ({
       rule: { ruleType: 'Grade', rulePayload: { op: 'gte', value: rule, scale: 'percent' } },
       subsections: [{ criterionId: 1, usageKey: 'block-1', title }],
       hiddenCount: 0,
+      hiddenCriterionIds: [],
     }],
   }],
 });
@@ -256,6 +257,7 @@ describe('CompetencyCard', () => {
           rule: { ruleType: 'Grade', rulePayload: { op: 'gte', value: 0.9, scale: 'percent' } },
           subsections: [],
           hiddenCount: 1,
+          hiddenCriterionIds: [1],
         }],
       }],
     };

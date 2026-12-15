@@ -8,7 +8,7 @@ const sub = (criterionId: number, title: string, usageKey = `block-${criterionId
   { criterionId, usageKey, title }
 );
 const box = (key: string, value: number, subsections: Subsection[], hiddenCount = 0): RuleBox => (
-  { key, rule: grade(value), subsections, hiddenCount }
+  { key, rule: grade(value), subsections, hiddenCount, hiddenCriterionIds: Array.from({ length: hiddenCount }, (_, i) => i + 1) }
 );
 const group = (id: number, requires: 'all' | 'any', ruleBoxes: RuleBox[]): CriteriaGroup => ({ id, requires, ruleBoxes });
 
@@ -105,7 +105,7 @@ describe('CriteriaGroupList', () => {
       separator: 'AND',
       groups: [group(1, 'all', [
         box('a', 0.75, [sub(1, 'Quiz 1')]),
-        { key: 'b', rule: { ruleType: 'Other', rulePayload: {} }, subsections: [sub(2, 'Final Project')], hiddenCount: 0 },
+        { key: 'b', rule: { ruleType: 'Other', rulePayload: {} }, subsections: [sub(2, 'Final Project')], hiddenCount: 0, hiddenCriterionIds: [] },
       ])],
     });
     const rule75 = screen.getByText('at 75% or better');
@@ -125,7 +125,7 @@ describe('CriteriaGroupList', () => {
     renderList({
       separator: 'AND',
       groups: [group(1, 'all', [
-        { key: 'a', rule: { ruleType: 'Other', rulePayload: {} }, subsections: [sub(1, 'Quiz 1')], hiddenCount: 0 },
+        { key: 'a', rule: { ruleType: 'Other', rulePayload: {} }, subsections: [sub(1, 'Quiz 1')], hiddenCount: 0, hiddenCriterionIds: [] },
       ])],
     });
     expect(screen.getByText('Complete all of the following')).toBeInTheDocument();

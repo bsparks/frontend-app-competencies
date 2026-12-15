@@ -78,7 +78,7 @@ export interface Subsection {
   criterionId: number; usageKey: string; title: string;
 }
 export interface RuleBox {
-  key: string; rule: EffectiveRule; subsections: Subsection[]; hiddenCount: number;
+  key: string; rule: EffectiveRule; subsections: Subsection[]; hiddenCount: number; hiddenCriterionIds: number[];
 }
 export interface CriteriaGroup {
   id: number; requires: 'all' | 'any'; ruleBoxes: RuleBox[];
