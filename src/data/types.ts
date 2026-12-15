@@ -124,3 +124,25 @@ export interface CompetencyStatuses {
   criteria: Map<number, CriterionStatus>;
   tags: Map<number, TagStatus>;
 }
+
+/**
+ * One segment of the sunburst. `id` is `tag-<tagId>` or `criterion-<criterionId>`. `ring` is 0
+ * for a card heading and grows by one per nesting depth; a subsection has ring -1. Angles are in
+ * radians, 0 at 12 o'clock, growing in reading order. A tag's own span covers its own
+ * subsections, or all of its span when it has no subsections and no child rows. A subsection's
+ * own span equals its span.
+ */
+export interface SunburstNode {
+  id: string;
+  kind: 'tag' | 'subsection';
+  status: DisplayStatus;
+  ring: number;
+  startAngle: number;
+  endAngle: number;
+  ownStartAngle: number;
+  ownEndAngle: number;
+}
+/** The nodes of one taxonomy in reading order, and how many tag rings they use. */
+export interface SunburstTree {
+  nodes: SunburstNode[]; tagRingCount: number;
+}
