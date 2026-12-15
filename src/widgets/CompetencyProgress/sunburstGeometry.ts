@@ -9,7 +9,10 @@ export interface SunburstSegment {
   d: string;
 }
 
-/** The radii of the chart, in px: outer edge, centre hole, competency band edge, one tag ring's width, and the subsection ring's inner edge. */
+/**
+ * The radii of the chart, in px: outer edge, centre hole, competency band edge, one tag ring's
+ * width, and the subsection ring's inner edge.
+ */
 export interface SunburstRadii {
   outer: number;
   hole: number;
