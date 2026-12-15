@@ -68,7 +68,8 @@ const sector = (inner: number, outer: number, start: number, end: number, isRtl:
 
 /**
  * A tag with own subsections and child rows: full depth over its own span, one ring deep over the
- * rest, as a single path with no seam.
+ * rest, as a single path with no seam. Assumes the own span starts at the span's start, which the
+ * node tree guarantees. A full-circle span draws its inner arc as two halves.
  */
 const steppedSector = (
   inner: number, ringOuter: number, bandOuter: number, node: SunburstNode, isRtl: boolean,
@@ -78,7 +79,12 @@ const steppedSector = (
   move(ringOuter, node.ownEndAngle, 'L', isRtl),
   arc(ringOuter, node.ownEndAngle, node.endAngle, true, isRtl),
   move(inner, node.endAngle, 'L', isRtl),
-  arc(inner, node.startAngle, node.endAngle, false, isRtl),
+  ...(node.endAngle - node.startAngle >= FULL_CIRCLE - EPSILON
+    ? [
+        arc(inner, node.startAngle + Math.PI, node.endAngle, false, isRtl),
+        arc(inner, node.startAngle, node.startAngle + Math.PI, false, isRtl),
+      ]
+    : [arc(inner, node.startAngle, node.endAngle, false, isRtl)]),
   'Z',
 ].join('');
 

@@ -96,6 +96,22 @@ describe('layoutSunburst', () => {
     expect(radiiOfArcs[2]).toBeCloseTo(radii.hole);
   });
 
+  it('draws a full-circle tag with own subsections and rows without a degenerate arc', () => {
+    const [segment] = layoutSunburst([node({ endAngle: 2 * Math.PI, ownEndAngle: (4 * Math.PI) / 3 })], 2, DIAMETER, false);
+    const commands = parse(segment.d);
+    expect(commands.filter(c => c.type === 'M')).toHaveLength(1);
+    expect(commands.filter(c => c.type === 'Z')).toHaveLength(1);
+    commands.forEach((c, i) => {
+      if (c.type === 'A') {
+        const start = commands.slice(0, i).reverse().find(p => p.type !== 'Z')!.args.slice(-2);
+        const end = c.args.slice(-2);
+        expect(Math.hypot(end[0] - start[0], end[1] - start[1])).toBeGreaterThan(1);
+      }
+    });
+    // Only the 4pi/3 arc over the own span exceeds half the circle.
+    expect(arcs(segment.d).map(a => a.args[3])).toEqual([1, 0, 0, 0]);
+  });
+
   it('draws a subsection from the subsection ring inner radius to the outer radius', () => {
     const [segment] = layoutSunburst([node({ kind: 'subsection', ring: -1 })], 2, DIAMETER, false);
     const rs = points(segment.d).map(radius);
