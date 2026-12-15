@@ -1,4 +1,5 @@
-import { initializeMockApp } from '@openedx/frontend-base';
+import { initializeMockApp, IntlProvider } from '@openedx/frontend-base';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 
 import { buildCompetencyCards } from '@src/data/buildCompetencyCards';
@@ -73,6 +74,36 @@ describe('CompetencySunbursts', () => {
     renderSunbursts([workplace]);
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(document.querySelector('.competency-sunburst-legend')).not.toBeInTheDocument();
+  });
+
+  it('takes no space before its width is known', () => {
+    stubResizeObserver();
+    const { container } = renderSunbursts([workplace]);
+    const measured = container.querySelector('.competency-sunbursts')!;
+    expect(measured).toBeEmptyDOMElement();
+    expect(measured.className).not.toMatch(/\b(m|p)[tbxyselr]?-\d/);
+  });
+
+  it('dispatches one window resize when the charts first draw', () => {
+    const dispatch = jest.spyOn(window, 'dispatchEvent');
+    const { rerender, queryClient } = renderSunbursts([workplace]);
+    // Same provider tree as renderWithProviders, so the rerender updates the component rather than remounting it.
+    rerender(
+      <IntlProvider locale="en">
+        <QueryClientProvider client={queryClient}>
+          <CompetencySunbursts sections={[workplace]} statuses={statuses} />
+        </QueryClientProvider>
+      </IntlProvider>,
+    );
+    expect(dispatch.mock.calls.filter(([event]) => event.type === 'resize')).toHaveLength(1);
+  });
+
+  it('disconnects its ResizeObserver on unmount', () => {
+    const { disconnect } = stubResizeObserverWithWidth(500);
+    const { unmount } = renderSunbursts([workplace]);
+    expect(disconnect).not.toHaveBeenCalled();
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
   });
 
   it('renders one chart without a taxonomy name, followed by one legend', () => {

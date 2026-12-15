@@ -53,7 +53,7 @@ const SunburstsInner = ({ sections, statuses }: { sections: TaxonomySection[]; s
   const { diameter, sideBySide } = sunburstLayout(width, sections.length as 1 | 2);
 
   return (
-    <div ref={containerRef} className="competency-sunbursts mb-4">
+    <div ref={containerRef} className="competency-sunbursts">
       {isDrawn && (
         <>
           <div
@@ -73,7 +73,7 @@ const SunburstsInner = ({ sections, statuses }: { sections: TaxonomySection[]; s
               </div>
             ))}
           </div>
-          <div className="mt-3"><SunburstLegend /></div>
+          <div className="mt-3 mb-4"><SunburstLegend /></div>
         </>
       )}
     </div>
@@ -83,8 +83,8 @@ const SunburstsInner = ({ sections, statuses }: { sections: TaxonomySection[]; s
 /**
  * The summary charts above the competency cards: one chart for one taxonomy, two for two, with one
  * legend after them, and nothing for any other number of taxonomies, while `statuses` is null, or
- * until its own width is known. It makes no request, and dispatches a window resize once the charts show. A failure while drawing renders nothing and is
- * logged, leaving the cards below.
+ * until its own width is known. It makes no request, and dispatches a window resize once the
+ * charts show. A failure while drawing renders nothing and is logged, leaving the cards below.
  */
 const CompetencySunbursts = ({ sections, statuses }: { sections: TaxonomySection[]; statuses: CompetencyStatuses | null }) => (
   // The fallback must be an element, not null, as in slots.tsx.

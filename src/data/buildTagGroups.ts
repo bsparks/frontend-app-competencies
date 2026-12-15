@@ -32,8 +32,8 @@ export const indexOutline = (outline: CourseOutline) => {
  * child by `(ordering, id)` of the root group for that competency. A competency with no
  * such course-level group is left out of the result. Criteria are grouped into rule boxes
  * by effective rule. A criterion whose subsection is missing from `outline` is counted in
- * its box's `hiddenCount` and `hiddenCriterionIds` (ascending by id) and never named. Each distinct unrecognized rule is reported
- * once per call with `logError`.
+ * its box's `hiddenCount` and `hiddenCriterionIds` (ascending by id) and never named. Each
+ * distinct unrecognized rule is reported once per call with `logError`.
  */
 export const buildTagGroups = (
   response: CourseCriteriaResponse,

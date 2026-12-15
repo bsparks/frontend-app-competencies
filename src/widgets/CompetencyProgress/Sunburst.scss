@@ -1,6 +1,8 @@
 .competency-sunburst {
   position: relative;
 
+  svg { display: block; }
+
   path {
     stroke: var(--pgn-color-body-bg);
     stroke-width: 2;
