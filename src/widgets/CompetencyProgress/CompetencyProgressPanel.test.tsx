@@ -372,29 +372,19 @@ describe('CompetencyProgressPanel', () => {
       expect(follows(container.querySelector('.competency-sunburst-legend') as HTMLElement, firstHeading())).toBe(true);
     });
 
-    it('shows no sunburst when the statuses request fails', async () => {
+    it.each([
+      ['statuses'],
+      ['progress'],
+    ])('shows no sunburst when the %s request fails', async failing => {
+      const failingUrl = failing === 'statuses' ? statusesUrl : progressUrl;
       axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
-      axiosMock.onGet(statusesUrl).reply(404);
-      axiosMock.onGet(progressUrl).reply(200, progress);
+      axiosMock.onGet(statusesUrl).reply(failingUrl === statusesUrl ? 404 : 200, makeStatuses({ 1: 'Demonstrated' }));
+      axiosMock.onGet(progressUrl).reply(failingUrl === progressUrl ? 404 : 200, progress);
 
       const { queryClient } = renderPanel();
 
       await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
-      await waitFor(() => expect(requestsTo(statusesUrl)).toHaveLength(1));
-      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
-      expect(screen.queryByRole('img')).not.toBeInTheDocument();
-      expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(3);
-    });
-
-    it('shows no sunburst when the progress request fails', async () => {
-      axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
-      axiosMock.onGet(statusesUrl).reply(200, makeStatuses({ 1: 'Demonstrated' }));
-      axiosMock.onGet(progressUrl).reply(404);
-
-      const { queryClient } = renderPanel();
-
-      await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
-      await waitFor(() => expect(requestsTo(progressUrl)).toHaveLength(1));
+      await waitFor(() => expect(requestsTo(failingUrl)).toHaveLength(1));
       await waitFor(() => expect(queryClient.isFetching()).toBe(0));
       expect(screen.queryByRole('img')).not.toBeInTheDocument();
       expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(3);

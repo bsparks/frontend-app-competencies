@@ -57,8 +57,8 @@ const SunburstsInner = ({ sections, statuses }: { sections: TaxonomySection[]; s
       {isDrawn && (
         <>
           <div
-            className={`competency-sunbursts-charts d-flex justify-content-center align-items-center ${
-              sideBySide ? 'competency-sunbursts-side-by-side flex-row' : 'flex-column'
+            className={`competency-sunbursts-charts d-flex justify-content-center ${
+              sideBySide ? 'competency-sunbursts-side-by-side flex-row align-items-end' : 'flex-column align-items-center'
             }`}
             style={{ gap: CHART_GAP }}
           >

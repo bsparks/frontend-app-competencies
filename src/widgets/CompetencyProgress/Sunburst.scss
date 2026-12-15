@@ -19,19 +19,18 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  line-height: 1.1;
 }
 
 .competency-sunburst-legend {
-  column-gap: 12px;
-  row-gap: 6px;
+  column-gap: var(--pgn-spacing-spacer-2-5);
+  row-gap: var(--pgn-spacing-spacer-1-5);
 
   li {
-    gap: 6px;
+    gap: var(--pgn-spacing-spacer-1-5);
   }
 
   .competency-status-available .pgn__icon {
-    color: #5c5c5c;
+    color: var(--pgn-color-gray-600);
 
     svg { fill: var(--competency-status-available); }
   }

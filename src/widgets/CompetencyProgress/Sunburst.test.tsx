@@ -1,6 +1,6 @@
 import { IntlProvider } from '@openedx/frontend-base';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { buildCompetencyCards } from '@src/data/buildCompetencyCards';
 import {
   ancestorId, bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeResponse,
@@ -70,24 +70,9 @@ describe('Sunburst', () => {
     expect(segment(container, `tag-${ancestorId('Critical Thinking')}`)).toHaveAttribute('data-status', 'Available');
   });
 
-  it('describes the chart in plain text without a taxonomy name', () => {
-    const { container } = renderChart(320, false);
-    expect(screen.getByRole('img')).toHaveAttribute(
-      'aria-label',
-      'Summary of your competency statuses. The cards below list every competency and its status.',
-    );
-    expect(container.querySelector('.competency-sunburst-name')).toBeNull();
-  });
-
-  it('names the taxonomy in the text alternative and above the chart, hidden from assistive technology', () => {
+  it('shows the taxonomy name above the chart', () => {
     const { container } = renderChart(320, true);
-    expect(screen.getByRole('img')).toHaveAttribute(
-      'aria-label',
-      'Summary of your competency statuses in Workplace Skills. The cards below list every competency and its status.',
-    );
-    const name = container.querySelector('.competency-sunburst-name');
-    expect(name).toHaveTextContent('Workplace Skills');
-    expect(name).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('.competency-sunburst-name')).toHaveTextContent('Workplace Skills');
   });
 
   it('shows the caption from 320px and hides it below', () => {

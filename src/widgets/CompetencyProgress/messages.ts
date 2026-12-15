@@ -99,7 +99,7 @@ const messages = defineMessages({
   sunburstCaption: {
     id: 'competencies.progress.sunburstCaption',
     defaultMessage: 'Competencies demonstrated',
-    description: 'Caption in the centre of the competency sunburst chart; shown in capital letters',
+    description: 'Caption in the center of the competency sunburst chart; shown in capital letters',
   },
   sunburstAlt: {
     id: 'competencies.progress.sunburstAlt',

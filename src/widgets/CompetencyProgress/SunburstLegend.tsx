@@ -7,7 +7,7 @@ import './Sunburst.scss';
 const LEGEND_ORDER: DisplayStatus[] = ['Demonstrated', 'Available', 'PartiallyAttempted', 'AttemptedNotDemonstrated'];
 
 /**
- * The key to the chart's colours: each status with its icon and label, in a centred row that wraps.
+ * The key to the chart's colors: each status with its icon and label, in a centered row that wraps.
  * The icons are decorative.
  */
 const SunburstLegend = () => {
