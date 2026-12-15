@@ -8,7 +8,7 @@ import {
   bottomTierGroupId, gradeRule, makeCompetency, makeGroupChain, makeOutline, makeProgress, makeResponse, makeStatuses,
 } from '@src/tests/competencyFixtures';
 import {
-  collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors, stubResizeObserver,
+  collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors, stubResizeObserver, stubResizeObserverWithWidth,
 } from '@src/tests/libraryTestNoise';
 import renderWithProviders from '@src/tests/renderWithProviders';
 
@@ -337,6 +337,97 @@ describe('CompetencyProgressPanel', () => {
       expect(container).toBeEmptyDOMElement();
       expect(requestsTo(statusesUrl)).toHaveLength(0);
       expect(requestsTo(progressUrl)).toHaveLength(0);
+    });
+  });
+
+  describe('sunburst', () => {
+    const progress = makeProgress([{ block_key: usageKey, percent_graded: 0.95 }]);
+    const firstHeading = () => screen.getAllByRole('heading', { level: 2 })[0];
+
+    beforeEach(() => {
+      stubResizeObserverWithWidth(600);
+      axiosMock.onGet(outlineUrl).reply(200, { course_key: courseId, outline });
+    });
+
+    it('shows the cards without a sunburst while the statuses are pending', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
+      axiosMock.onGet(statusesUrl).reply(() => new Promise(() => {}));
+      axiosMock.onGet(progressUrl).reply(200, progress);
+
+      renderPanel();
+
+      await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    });
+
+    it('adds the sunburst above the first taxonomy heading once the statuses load', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
+      axiosMock.onGet(statusesUrl).reply(200, makeStatuses({ 1: 'Demonstrated' }));
+      axiosMock.onGet(progressUrl).reply(200, progress);
+
+      const { container } = renderPanel();
+
+      const chart = await screen.findByRole('img');
+      expect(follows(chart, firstHeading())).toBe(true);
+      expect(follows(container.querySelector('.competency-sunburst-legend') as HTMLElement, firstHeading())).toBe(true);
+    });
+
+    it('shows no sunburst when the statuses request fails', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
+      axiosMock.onGet(statusesUrl).reply(404);
+      axiosMock.onGet(progressUrl).reply(200, progress);
+
+      const { queryClient } = renderPanel();
+
+      await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
+      await waitFor(() => expect(requestsTo(statusesUrl)).toHaveLength(1));
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(3);
+    });
+
+    it('shows no sunburst when the progress request fails', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
+      axiosMock.onGet(statusesUrl).reply(200, makeStatuses({ 1: 'Demonstrated' }));
+      axiosMock.onGet(progressUrl).reply(404);
+
+      const { queryClient } = renderPanel();
+
+      await screen.findByRole('heading', { level: 2, name: 'Workplace Skills' });
+      await waitFor(() => expect(requestsTo(progressUrl)).toHaveLength(1));
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(3);
+    });
+
+    it('shows two named sunbursts and one legend for two taxonomies', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, twoTaxonomiesResponse);
+      axiosMock.onGet(statusesUrl).reply(200, makeStatuses({}));
+      axiosMock.onGet(progressUrl).reply(200, progress);
+
+      const { container } = renderPanel();
+
+      const charts = await screen.findAllByRole('img');
+      expect(charts).toHaveLength(2);
+      expect(charts[0]).toHaveAccessibleName(/in Accounting Standards\./);
+      expect(charts[1]).toHaveAccessibleName(/in Workplace Skills\./);
+      expect(container.querySelectorAll('.competency-sunburst-legend')).toHaveLength(1);
+      charts.forEach(chart => expect(follows(chart, firstHeading())).toBe(true));
+    });
+
+    it('dispatches a window resize when the sunburst appears', async () => {
+      axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
+      axiosMock.onGet(statusesUrl).reply(200, makeStatuses({ 1: 'Demonstrated' }));
+      axiosMock.onGet(progressUrl).reply(200, progress);
+      const resizesWithChart: boolean[] = [];
+      const onResize = () => resizesWithChart.push(screen.queryByRole('img') !== null);
+      window.addEventListener('resize', onResize);
+      stopRecordingResizes = () => window.removeEventListener('resize', onResize);
+
+      renderPanel();
+
+      await screen.findByRole('img');
+      expect(resizesWithChart).toContain(true);
     });
   });
 });
