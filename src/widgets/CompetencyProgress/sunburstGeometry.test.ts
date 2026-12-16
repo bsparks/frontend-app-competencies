@@ -22,6 +22,9 @@ const tagNode = (overrides: Partial<SunburstTagNode> = {}): SunburstTagNode => (
   startAngle: 0,
   endAngle: Math.PI / 2,
   ownEndAngle: Math.PI / 2,
+  ancestorIds: [],
+  card: { path: ['Tag'], name: 'Tag', tagId: 1, hasCriteria: false, groups: null, children: [] },
+  entry: null,
   ...overrides,
 });
 
@@ -31,6 +34,9 @@ const subsectionNode = (overrides: Partial<SunburstSubsectionNode> = {}): Sunbur
   status: 'Available',
   startAngle: 0,
   endAngle: Math.PI / 2,
+  ancestorIds: [],
+  title: null,
+  entry: null,
   ...overrides,
 });
 

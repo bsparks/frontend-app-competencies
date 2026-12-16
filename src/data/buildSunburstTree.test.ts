@@ -283,6 +283,59 @@ describe('buildSunburstTree', () => {
     expectSpan(node(tree, problemDefinition), (2 * TAU) / 3, TAU);
   });
 
+  it('gives each node its ancestors, outermost first', () => {
+    const tree = build(
+      [makeCompetency(1, 1, ['Critical Thinking', 'Analysis'])],
+      { groups: makeGroupChain([1]), criteria: [criterion(1, 1, 'a')], keys: ['a'] },
+    );
+    const heading = tagId('Critical Thinking');
+    expect(tagNode(tree, heading).ancestorIds).toEqual([]);
+    expect(tagNode(tree, 'tag-1').ancestorIds).toEqual([heading]);
+    expect(node(tree, 'criterion-1').ancestorIds).toEqual([heading, 'tag-1']);
+  });
+
+  it('attaches the card node and the tag status entry', () => {
+    const analysis = tagStatus('Demonstrated');
+    const tree = build(
+      [makeCompetency(1, 1, ['Critical Thinking', 'Analysis'])],
+      { statuses: { criteria: new Map(), tags: new Map([[1, analysis]]) } },
+    );
+    const withEntry = tagNode(tree, 'tag-1');
+    expect(withEntry.card.name).toBe('Analysis');
+    expect(withEntry.entry).toBe(analysis);
+    const withoutEntry = tagNode(tree, tagId('Critical Thinking'));
+    expect(withoutEntry.card.name).toBe('Critical Thinking');
+    expect(withoutEntry.entry).toBeNull();
+    expect(withoutEntry.status).toBe('Available');
+  });
+
+  it('attaches the title and criterion entry of a named subsection', () => {
+    const entry = criterionStatus('PartiallyAttempted');
+    const tree = build(
+      [makeCompetency(1, 1, ['Communication'])],
+      {
+        groups: makeGroupChain([1]),
+        criteria: [criterion(1, 1, 'a'), criterion(2, 1, 'b')],
+        keys: ['a', 'b'],
+        statuses: { criteria: new Map([[1, entry]]), tags: new Map() },
+      },
+    );
+    expect(node(tree, 'criterion-1')).toMatchObject({ title: 'a', entry });
+    expect(node(tree, 'criterion-2')).toMatchObject({ title: 'b', entry: null });
+  });
+
+  it('gives a hidden subsection no title and no entry', () => {
+    const tree = build(
+      [makeCompetency(1, 1, ['Communication'])],
+      {
+        groups: makeGroupChain([1]),
+        criteria: [criterion(1, 1, 'gone')],
+        statuses: { criteria: new Map([[1, criterionStatus('Demonstrated')]]), tags: new Map() },
+      },
+    );
+    expect(node(tree, 'criterion-1')).toMatchObject({ title: null, entry: null });
+  });
+
   it('treats a tag with criteria but no groups as a leaf', () => {
     const tree = build([makeCompetency(1, 1, ['Communication'])]);
     expect(tree.nodes.map(n => n.kind)).toEqual(['tag']);
