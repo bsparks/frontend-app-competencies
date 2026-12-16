@@ -67,4 +67,33 @@ describe('SunburstTooltip', () => {
     renderWithProviders(<SunburstTooltip content={competency({ name: 'A very long competency name' })} />);
     expect(screen.getByText('A very long competency name')).toHaveClass('text-break');
   });
+
+  describe('assignment icon', () => {
+    // The icon whose parent line carries the given text, as a status oval has icons of its own.
+    const iconBeside = (container: HTMLElement, text: string) => {
+      const icons = Array.from(container.querySelectorAll<HTMLElement>('.pgn__icon'));
+      return icons.find(icon => icon.parentElement?.textContent?.includes(text)) as HTMLElement;
+    };
+    const expectHiddenIcon = (icon: HTMLElement) => {
+      expect(icon).toBeDefined();
+      expect(icon.closest('[aria-hidden="true"]') ?? icon.querySelector('[aria-hidden="true"]')).not.toBeNull();
+    };
+
+    it('is hidden from screen readers beside a competency\'s count', () => {
+      const { container } = renderWithProviders(<SunburstTooltip content={competency()} />);
+      expectHiddenIcon(iconBeside(container, '4 assignments'));
+    });
+
+    it('is hidden from screen readers before a subsection\'s name', () => {
+      const { container } = renderWithProviders(
+        <SunburstTooltip content={{ kind: 'subsection', name: 'Quiz 1', status: null }} />,
+      );
+      expectHiddenIcon(iconBeside(container, 'Quiz 1'));
+    });
+
+    it('is hidden from screen readers before the hidden subsection text', () => {
+      const { container } = renderWithProviders(<SunburstTooltip content={{ kind: 'hidden' }} />);
+      expectHiddenIcon(iconBeside(container, 'A subsection that isn\'t visible to you'));
+    });
+  });
 });

@@ -26,12 +26,23 @@ const withKeys = (statuses: DisplayStatus[]) => {
  */
 const SunburstTooltip = ({ content }: { content: SunburstTooltipContent }) => {
   const intl = useIntl();
+  const assignmentIcon = <Icon src={ListAlt} size="xs" className="flex-shrink-0 mr-2" />;
 
   if (content.kind === 'hidden') {
-    return <p className="m-0">{intl.formatMessage(messages.tooltipHiddenSubsection)}</p>;
+    return (
+      <div className="d-flex align-items-start">
+        {assignmentIcon}
+        <p className="m-0">{intl.formatMessage(messages.tooltipHiddenSubsection)}</p>
+      </div>
+    );
   }
 
-  const name = <p className="font-weight-bold text-primary-500 text-break mb-1">{content.name}</p>;
+  const name = (
+    <div className="d-flex align-items-start mb-1">
+      {content.kind === 'subsection' && assignmentIcon}
+      <p className="font-weight-bold text-primary-500 text-break m-0">{content.name}</p>
+    </div>
+  );
 
   if (content.kind === 'subsection') {
     return (
