@@ -50,8 +50,8 @@ const segmentOf = (target: EventTarget | null) => (
  * once while one shows, and closes `CLOSE_GRACE_MS` after leaving the segments and the tooltip. A tap
  * activates a segment at once. While a tooltip is open, a press outside the segments and the tooltip, or
  * Escape, closes it; after Escape with the pointer on a segment, that segment stays closed until the pointer
- * enters another segment or leaves the chart. `dismiss` closes it from
- * outside. Timers and document listeners are removed on unmount.
+ * enters another segment or leaves the chart. `dismiss` closes it from outside. Timers and document
+ * listeners are removed on unmount.
  */
 export const useSunburstHover = (): SunburstHover => {
   const [active, setActive] = useState<ActiveSegment | null>(null);

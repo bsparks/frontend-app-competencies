@@ -2,7 +2,7 @@ import type { SunburstNode, SunburstTagNode } from '@src/data/types';
 
 /**
  * One drawable segment: a node with its SVG path data `d`, its `centroid` in px from the chart's
- * centre (x mirrored in right-to-left), and the arc length `midArcLength` at the centroid's radius.
+ * center (x mirrored in right-to-left), and the arc length `midArcLength` at the centroid's radius.
  */
 export type SunburstSegment = SunburstNode & { d: string; centroid: { x: number; y: number }; midArcLength: number };
 

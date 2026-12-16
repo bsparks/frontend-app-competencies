@@ -72,6 +72,9 @@ const SunburstsInner = ({ sections, statuses }: { sections: TaxonomySection[]; s
         if (!next && activeNow.current?.chartId === chartId) {
           dismiss();
         }
+        // On a switch between charts, the old chart reports null and then the new chart reports
+        // its segment. The tooltip stays mounted only while both land before the next render,
+        // which the cross-chart tests pin.
         setInfo(previous => {
           if (next) {
             return { ...next, chartId };
@@ -175,8 +178,7 @@ const SunburstsInner = ({ sections, statuses }: { sections: TaxonomySection[]; s
  * window resize once the charts show. Hovering or tapping a segment fades the rest of the page's
  * charts around it and shows its tooltip: a floating card at 600px and wider, and below that a
  * panel in the flow under the active chart, which also dispatches a window resize as it opens and
- * closes. A failure while drawing is logged and renders nothing,
- * leaving the cards below.
+ * closes. A failure while drawing is logged and renders nothing, leaving the cards below.
  */
 const CompetencySunbursts = ({ sections, statuses }: { sections: TaxonomySection[]; statuses: CompetencyStatuses | null }) => (
   // The fallback must be an element, not null, as in slots.tsx.
