@@ -14,8 +14,11 @@ export interface SunburstHover {
     onPointerLeave: (event: React.PointerEvent) => void;
     onPointerUp: (event: React.PointerEvent) => void;
   };
-  /** Spread on the floating card's wrapper or the panel. */
-  tooltipHandlers: { onPointerEnter: () => void; onPointerLeave: () => void };
+  /** Spread on the floating card's wrapper or the panel. Touch pointers are ignored, as on the chart. */
+  tooltipHandlers: {
+    onPointerEnter: (event: React.PointerEvent) => void;
+    onPointerLeave: (event: React.PointerEvent) => void;
+  };
 }
 
 export const FIRST_SHOW_PAUSE_MS = 250;
@@ -145,7 +148,18 @@ export const useSunburstHover = (): SunburstHover => {
     },
   }), [enter, leave, cancelPause, cancelGrace, activate]);
 
-  const tooltipHandlers = useMemo(() => ({ onPointerEnter: cancelGrace, onPointerLeave: leave }), [cancelGrace, leave]);
+  const tooltipHandlers = useMemo(() => ({
+    onPointerEnter: (event: React.PointerEvent) => {
+      if (event.pointerType !== 'touch') {
+        cancelGrace();
+      }
+    },
+    onPointerLeave: (event: React.PointerEvent) => {
+      if (event.pointerType !== 'touch') {
+        leave();
+      }
+    },
+  }), [cancelGrace, leave]);
 
   const isOpen = active !== null;
   useEffect(() => {

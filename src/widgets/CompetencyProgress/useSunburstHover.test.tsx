@@ -222,6 +222,16 @@ describe('useSunburstHover', () => {
       expect(activeValue()).toMatchObject({ segmentId: 'a', via: 'tap' });
     });
 
+    it('stays open when a touch leaves the tooltip after a tap', () => {
+      render(<Harness />);
+      up('a', touch);
+      firePointer('pointerover', screen.getByTestId('tooltip-text'), touch);
+      firePointer('pointerup', screen.getByTestId('tooltip-text'), touch);
+      firePointer('pointerout', screen.getByTestId('tooltip'), touch);
+      advance(1000);
+      expect(activeValue()).toMatchObject({ segmentId: 'a', via: 'tap' });
+    });
+
     it('does nothing for a touch pointerup on a non-segment', () => {
       render(<Harness />);
       up('hole-1', touch);
@@ -236,19 +246,34 @@ describe('useSunburstHover', () => {
     });
   });
 
+  it('treats a pen as a mouse', () => {
+    render(<Harness />);
+    over('a', { pointerType: 'pen' });
+    advance(249);
+    expect(activeValue()).toBeNull();
+    advance(1);
+    expect(activeValue()).toEqual({ chartId: 1, segmentId: 'a', via: 'hover' });
+  });
+
   it('sets no state after unmount', () => {
     const { unmount } = render(<Harness />);
     over('a');
+    expect(jest.getTimerCount()).toBe(1);
     unmount();
+    expect(jest.getTimerCount()).toBe(0);
     advance(1000);
     expect(unexpectedErrors).toEqual([]);
   });
 
   it('removes its document listeners on unmount', () => {
     const remove = jest.spyOn(document, 'removeEventListener');
-    const { unmount } = render(<Harness />);
-    showA();
-    unmount();
-    expect(remove.mock.calls.map(call => call[0])).toEqual(expect.arrayContaining(['pointerdown', 'keydown']));
+    try {
+      const { unmount } = render(<Harness />);
+      showA();
+      unmount();
+      expect(remove.mock.calls.map(call => call[0])).toEqual(expect.arrayContaining(['pointerdown', 'keydown']));
+    } finally {
+      remove.mockRestore();
+    }
   });
 });
