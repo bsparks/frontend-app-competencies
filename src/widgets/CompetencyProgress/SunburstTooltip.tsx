@@ -7,7 +7,7 @@ import { formatRuleText } from './ruleText';
 import StatusOval from './StatusOval';
 import statusDisplay from './statusDisplay';
 
-const LINE_CLASSES = 'text-uppercase text-break text-info-500 micro mt-1 mb-0';
+const LINE_CLASSES = 'text-uppercase text-break micro mt-1 mb-0';
 
 // Keys a status list by status and how many times it has appeared, as the list can repeat a status.
 const withKeys = (statuses: DisplayStatus[]) => {
@@ -30,7 +30,7 @@ const SunburstTooltip = ({ content }: { content: SunburstTooltipContent }) => {
 
   if (content.kind === 'hidden') {
     return (
-      <div className="d-flex align-items-start">
+      <div className="competency-sunburst-tooltip d-flex align-items-start">
         {assignmentIcon}
         <p className="m-0">{intl.formatMessage(messages.tooltipHiddenSubsection)}</p>
       </div>
@@ -46,7 +46,7 @@ const SunburstTooltip = ({ content }: { content: SunburstTooltipContent }) => {
 
   if (content.kind === 'subsection') {
     return (
-      <div>
+      <div className="competency-sunburst-tooltip">
         {name}
         {content.status && (
           <StatusOval status={content.status.status} percentGraded={content.status.percentGraded} />
@@ -65,24 +65,20 @@ const SunburstTooltip = ({ content }: { content: SunburstTooltipContent }) => {
   }
 
   return (
-    <div>
+    <div className="competency-sunburst-tooltip">
       {name}
       {content.status && <StatusOval status={content.status} />}
-      <p className={LINE_CLASSES}>
+      <p className={`${LINE_CLASSES} text-muted`}>
         <Icon src={ListAlt} size="xs" className="d-inline-block align-middle mr-2" />
         {intl.formatMessage(messages.tooltipAssignments, { count: content.count })}
       </p>
-      <p className={LINE_CLASSES}>{requirement}</p>
+      <p className={`${LINE_CLASSES} text-info-500`}>{requirement}</p>
       {content.iconStatuses && content.iconStatuses.length > 0 && (
         <div aria-hidden="true" className="d-flex flex-wrap mt-2">
           {withKeys(content.iconStatuses).map(({ status, key }) => (
-            <Icon
-              key={key}
-              src={statusDisplay[status].icon}
-              size="xs"
-              data-icon-status={status}
-              className={`${statusDisplay[status].className} mr-1`}
-            />
+            <span key={key} className={`${statusDisplay[status].className} mr-1`}>
+              <Icon src={statusDisplay[status].icon} size="xs" data-icon-status={status} />
+            </span>
           ))}
         </div>
       )}

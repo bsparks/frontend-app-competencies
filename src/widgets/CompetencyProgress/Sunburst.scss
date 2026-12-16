@@ -47,16 +47,18 @@
 }
 
 .competency-sunburst-legend,
-.competency-sunburst-anchor {
-  .competency-status-available .pgn__icon {
+.competency-sunburst-anchor,
+.competency-sunburst-tooltip {
+  // The tooltip's own status oval (a `.badge`) keeps the colours StatusOval.scss gives it.
+  .competency-status-available:not(.badge) .pgn__icon {
     color: var(--pgn-color-gray-600);
 
     svg { fill: var(--competency-status-available); }
   }
 
-  .competency-status-partially-attempted .pgn__icon { color: var(--competency-status-partially-attempted); }
-  .competency-status-not-demonstrated .pgn__icon { color: var(--competency-status-not-demonstrated); }
-  .competency-status-demonstrated .pgn__icon { color: var(--competency-status-demonstrated); }
+  .competency-status-partially-attempted:not(.badge) .pgn__icon { color: var(--competency-status-partially-attempted); }
+  .competency-status-not-demonstrated:not(.badge) .pgn__icon { color: var(--competency-status-not-demonstrated); }
+  .competency-status-demonstrated:not(.badge) .pgn__icon { color: var(--competency-status-demonstrated); }
 }
 
 .competency-sunburst-card {

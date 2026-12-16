@@ -26,6 +26,39 @@ describe('SunburstTooltip', () => {
     expect(icons[0].closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
+  it('puts each icon of the row under its status class, inside the tooltip root class', () => {
+    const iconStatuses: DisplayStatus[] = ['Demonstrated', 'Available', 'PartiallyAttempted', 'AttemptedNotDemonstrated'];
+    const { container } = renderWithProviders(<SunburstTooltip content={competency({ iconStatuses })} />);
+    const expectedClasses = {
+      Demonstrated: 'competency-status-demonstrated',
+      Available: 'competency-status-available',
+      PartiallyAttempted: 'competency-status-partially-attempted',
+      AttemptedNotDemonstrated: 'competency-status-not-demonstrated',
+    };
+    iconStatuses.forEach(status => {
+      const icon = container.querySelector(`[data-icon-status="${status}"]`) as HTMLElement;
+      expect(icon.closest(`.${expectedClasses[status]}`)).not.toBeNull();
+      expect(icon.closest('.competency-sunburst-tooltip .' + expectedClasses[status])).not.toBeNull();
+    });
+  });
+
+  it.each([
+    ['competency', competency()],
+    ['subsection', { kind: 'subsection', name: 'Quiz 1', status: null }],
+    ['hidden', { kind: 'hidden' }],
+  ] as [string, SunburstTooltipContent][])('gives a %s tooltip the root class the status colours key off', (_kind, content) => {
+    const { container } = renderWithProviders(<SunburstTooltip content={content} />);
+    expect(container.firstElementChild).toHaveClass('competency-sunburst-tooltip');
+  });
+
+  it('mutes the assignment count line and leaves the requirement line blue', () => {
+    renderWithProviders(<SunburstTooltip content={competency()} />);
+    expect(screen.getByText('4 assignments').closest('p')).toHaveClass('text-muted');
+    expect(screen.getByText('4 assignments').closest('p')).not.toHaveClass('text-info-500');
+    expect(screen.getByText('Multiple requirements')).toHaveClass('text-info-500');
+    expect(screen.getByText('Multiple requirements')).not.toHaveClass('text-muted');
+  });
+
   it.each([['all'], ['any']] as const)('states a single rule that requires %s', requires => {
     renderWithProviders(<SunburstTooltip content={competency({ rule: { requires, rule: gte80 } })} />);
     expect(screen.getByText(`Complete ${requires} at 80% or better`)).toBeInTheDocument();
