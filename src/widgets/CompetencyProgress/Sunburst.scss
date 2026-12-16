@@ -58,3 +58,43 @@
   .competency-status-not-demonstrated .pgn__icon { color: var(--competency-status-not-demonstrated); }
   .competency-status-demonstrated .pgn__icon { color: var(--competency-status-demonstrated); }
 }
+
+.competency-sunburst-card {
+  width: 265px;
+  max-width: calc(100vw - 32px);
+  z-index: 1060;
+}
+
+// A transparent strip on the side facing the anchor, so the pointer can cross the gap to the card.
+.competency-sunburst-card-strip::before {
+  content: "";
+  position: absolute;
+}
+
+.competency-sunburst-card-strip[data-placement^="right"]::before {
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 31px;
+}
+
+.competency-sunburst-card-strip[data-placement^="left"]::before {
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 31px;
+}
+
+.competency-sunburst-card-strip[data-placement^="top"]::before {
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 31px;
+}
+
+.competency-sunburst-card-strip[data-placement^="bottom"]::before {
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 31px;
+}
