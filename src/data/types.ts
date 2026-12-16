@@ -158,3 +158,17 @@ export interface SunburstSubsectionNode extends SunburstNodeBase {
 export interface SunburstTree {
   nodes: SunburstNode[]; tagRingCount: number;
 }
+
+/**
+ * What a sunburst tooltip shows for one segment. `count` is the number of subsections under a
+ * competency, hidden ones included. `rule` is set only for a competency whose whole requirement is
+ * one rule; `iconStatuses` is `null` when there are too many subsections to show as icons.
+ */
+export type SunburstTooltipContent =
+  | {
+    kind: 'competency'; name: string; status: TagDisplayStatus | null; count: number;
+    rule: { requires: 'all' | 'any'; rule: EffectiveRule } | null;
+    iconStatuses: DisplayStatus[] | null;
+  }
+  | { kind: 'subsection'; name: string; status: CriterionStatus | null }
+  | { kind: 'hidden' };
