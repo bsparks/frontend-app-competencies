@@ -1,7 +1,10 @@
 import type { SunburstNode, SunburstTagNode } from '@src/data/types';
 
-/** One drawable segment: a node with its SVG path data `d`. */
-export type SunburstSegment = SunburstNode & { d: string };
+/**
+ * One drawable segment: a node with its SVG path data `d`, its `centroid` in px from the chart's
+ * centre (x mirrored in right-to-left), and the arc length `midArcLength` at the centroid's radius.
+ */
+export type SunburstSegment = SunburstNode & { d: string; centroid: { x: number; y: number }; midArcLength: number };
 
 /**
  * The radii of the chart, in px: the outer edge, the center hole, the outer edge of the
@@ -105,11 +108,17 @@ export const layoutSunburst = (
   const { outer, hole, bandOuter, ringWidth, subsectionInner } = sunburstRadii(diameter, tagRingCount);
   return nodes.map((node): SunburstSegment => {
     let d: string;
+    let bandInner: number;
+    let bandEnd: number;
     if (node.kind === 'subsection') {
       d = sector(subsectionInner, outer, node.startAngle, node.endAngle, isRtl);
+      bandInner = subsectionInner;
+      bandEnd = outer;
     } else {
       const inner = hole + node.ring * ringWidth;
       const ringOuter = inner + ringWidth;
+      bandInner = inner;
+      bandEnd = Math.abs(node.ownEndAngle - node.endAngle) < EPSILON ? bandOuter : ringOuter;
       if (Math.abs(node.ownEndAngle - node.endAngle) < EPSILON) {
         d = sector(inner, bandOuter, node.startAngle, node.endAngle, isRtl);
       } else if (node.ownEndAngle - node.startAngle < EPSILON) {
@@ -118,6 +127,10 @@ export const layoutSunburst = (
         d = steppedSector(inner, ringOuter, bandOuter, node, isRtl);
       }
     }
-    return { ...node, d };
+    const angle = (node.startAngle + node.endAngle) / 2;
+    const radius = (bandInner + bandEnd) / 2;
+    const x = radius * Math.sin(angle);
+    const centroid = { x: isRtl ? -x : x, y: -radius * Math.cos(angle) };
+    return { ...node, d, centroid, midArcLength: (node.endAngle - node.startAngle) * radius };
   });
 };
