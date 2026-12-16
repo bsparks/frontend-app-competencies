@@ -8,7 +8,10 @@ import {
 import { collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors } from '@src/tests/libraryTestNoise';
 import renderWithProviders from '@src/tests/renderWithProviders';
 import type { CompetencyStatuses, RawCriterion } from '@src/data/types';
+import { buildSunburstTree } from '@src/data/buildSunburstTree';
+import { sunburstLitIds } from '@src/data/sunburstTooltip';
 import Sunburst from './Sunburst';
+import { layoutSunburst } from './sunburstGeometry';
 
 const criterion = (id: number, tagId: number, usageKey: string): RawCriterion => ({
   id, group_id: bottomTierGroupId(tagId), object_id: usageKey, rule_type: 'Grade', rule_payload: gradeRule('gte', 0.75),
@@ -155,6 +158,75 @@ describe('Sunburst', () => {
     container.querySelectorAll('path').forEach(path => {
       expect(path).not.toHaveAttribute('aria-label');
       expect(path.querySelector('title')).toBeNull();
+    });
+  });
+
+  describe('active segment', () => {
+    const { nodes, tagRingCount } = buildSunburstTree(section, statuses);
+    const chart = (props: Partial<React.ComponentProps<typeof Sunburst>>, diameter = 400) => (
+      <IntlProvider locale="en">
+        <Sunburst section={section} statuses={statuses} diameter={diameter} showTaxonomyName={false} {...props} />
+      </IntlProvider>
+    );
+    const dimmedIds = (container: HTMLElement) => Array.from(container.querySelectorAll('path[data-dimmed]'))
+      .map(path => path.getAttribute('data-segment-id')).sort();
+
+    it('fades every path outside the active branch', () => {
+      const { container, rerender } = render(chart({ activeSegmentId: 'tag-1' }));
+      const lit = sunburstLitIds(nodes, 'tag-1');
+      expect(dimmedIds(container)).toEqual(nodes.filter(node => !lit.has(node.id)).map(node => node.id).sort());
+      expect(dimmedIds(container).length).toBeGreaterThan(0);
+      rerender(chart({ activeSegmentId: null }));
+      expect(dimmedIds(container)).toEqual([]);
+    });
+
+    it('fades the whole chart when the other chart is active', () => {
+      const { container } = render(chart({ isOtherChartActive: true }));
+      expect(dimmedIds(container)).toHaveLength(nodes.length);
+    });
+
+    it('shows the status icon at the centroid of a long enough segment', () => {
+      const { container } = render(chart({ activeSegmentId: 'tag-1' }, 400));
+      const target = layoutSunburst(nodes, tagRingCount, 400, false).find(s => s.id === 'tag-1')!;
+      const anchor = container.querySelector('[data-testid="sunburst-anchor"]') as HTMLElement;
+      expect(anchor).toHaveAttribute('aria-hidden', 'true');
+      expect(anchor.querySelectorAll('.pgn__icon')).toHaveLength(1);
+      expect(anchor.style.left).toBe(`${200 + target.centroid.x}px`);
+      expect(anchor.style.top).toBe(`${200 + target.centroid.y}px`);
+    });
+
+    it('keeps an empty anchor on a segment shorter than 22px', () => {
+      const [crowded] = buildCompetencyCards(
+        makeResponse({
+          taxonomies: [{ id: 1, name: 'Crowded' }],
+          competencies: [makeCompetency(1, 1, ['Only'])],
+          groups: makeGroupChain([1]),
+          criteria: Array.from({ length: 40 }, (_, i) => criterion(i + 1, 1, `u${i}`)),
+        }),
+        makeOutline(Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`u${i}`, `u${i}`]))),
+      );
+      const { container } = render(chart({ section: crowded, activeSegmentId: 'criterion-1' }, 240));
+      const anchor = container.querySelector('[data-testid="sunburst-anchor"]') as HTMLElement;
+      expect(anchor).toBeInTheDocument();
+      expect(anchor.querySelector('.pgn__icon')).toBeNull();
+    });
+
+    it('reports the anchor and clears it', () => {
+      const onActive = jest.fn();
+      const { container, rerender } = render(chart({ activeSegmentId: 'tag-1', onActive }));
+      const anchor = container.querySelector('[data-testid="sunburst-anchor"]');
+      expect(onActive).toHaveBeenCalledTimes(1);
+      expect(onActive).toHaveBeenLastCalledWith(
+        expect.objectContaining({ anchor, segment: expect.objectContaining({ id: 'tag-1' }), nodes }),
+      );
+      rerender(chart({ activeSegmentId: null, onActive }));
+      expect(onActive).toHaveBeenCalledTimes(2);
+      expect(onActive).toHaveBeenLastCalledWith(null);
+    });
+
+    it('adds nothing focusable', () => {
+      const { container } = render(chart({ activeSegmentId: 'tag-1' }));
+      expect(container.querySelector('[tabindex]')).toBeNull();
     });
   });
 });
