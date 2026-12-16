@@ -224,6 +224,21 @@ describe('Sunburst', () => {
       expect(onActive).toHaveBeenLastCalledWith(null);
     });
 
+    it('reports the fresh segment when the statuses change under the same active segment', () => {
+      const onActive = jest.fn();
+      const { rerender } = render(chart({ activeSegmentId: 'tag-1', onActive }));
+      expect(onActive).toHaveBeenCalledTimes(1);
+      rerender(chart({ activeSegmentId: 'tag-1', onActive }));
+      expect(onActive).toHaveBeenCalledTimes(1);
+      const changed: CompetencyStatuses = { tags: new Map(), criteria: new Map() };
+      rerender(chart({ activeSegmentId: 'tag-1', onActive, statuses: changed }));
+      expect(onActive).toHaveBeenCalledTimes(2);
+      const fresh = buildSunburstTree(section, changed);
+      expect(onActive).toHaveBeenLastCalledWith(expect.objectContaining({
+        segment: expect.objectContaining({ id: 'tag-1' }), nodes: fresh.nodes,
+      }));
+    });
+
     it('adds nothing focusable', () => {
       const { container } = render(chart({ activeSegmentId: 'tag-1' }));
       expect(container.querySelector('[tabindex]')).toBeNull();

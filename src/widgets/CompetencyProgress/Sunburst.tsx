@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isRtl, useIntl } from '@openedx/frontend-base';
 import { Icon } from '@openedx/paragon';
 import { buildSunburstTree } from '@src/data/buildSunburstTree';
@@ -36,8 +36,9 @@ interface SunburstProps {
   svgHandlers?: ReturnType<SunburstHover['chartHandlers']>;
   /**
    * Called with the icon box, the active segment, and the chart's nodes once the active segment's
-   * icon box mounts, and with null when it unmounts. It is not called again while the same
-   * segment stays active.
+   * icon box mounts, and again whenever that segment or the nodes change while it stays active
+   * (new `statuses`, `section`, or `diameter`). Called with null when the box unmounts or the
+   * chart does. It is not called again by a re-render with unchanged props.
    */
   onActive?: (info: SunburstActiveInfo | null) => void;
 }
@@ -59,22 +60,33 @@ const Sunburst = (
   }: SunburstProps,
 ) => {
   const intl = useIntl();
-  const { nodes, tagRingCount } = buildSunburstTree(section, statuses);
-  const segments = layoutSunburst(nodes, tagRingCount, diameter, isRtl(intl.locale));
+  const rtl = isRtl(intl.locale);
+  const { nodes, tagRingCount, segments } = useMemo(() => {
+    const tree = buildSunburstTree(section, statuses);
+    return { ...tree, segments: layoutSunburst(tree.nodes, tree.tagRingCount, diameter, rtl) };
+  }, [section, statuses, diameter, rtl]);
   const activeSegment = segments.find(segment => segment.id === activeSegmentId);
   const litIds = activeSegmentId ? sunburstLitIds(nodes, activeSegmentId) : null;
-  const latest = useRef({ segments, nodes, onActive });
-  latest.current = { segments, nodes, onActive };
-  // Keyed on the id alone, so a re-render that keeps the segment active does not call `onActive`.
-  const anchorRef = useCallback((anchor: HTMLElement | null) => {
-    const { segments: chartSegments, nodes: chartNodes, onActive: report } = latest.current;
-    const segment = chartSegments.find(candidate => candidate.id === activeSegmentId);
-    if (!anchor || !segment) {
-      report?.(null);
-    } else {
-      report?.({ anchor, segment, nodes: chartNodes });
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const latestOnActive = useRef(onActive);
+  latestOnActive.current = onActive;
+  const hasReported = useRef(false);
+  // Runs whenever the anchor box, the active segment, or the tree changes, so the caller's info
+  // never goes stale. The segment and nodes are memoized, so a re-render alone does not run it.
+  useEffect(() => {
+    if (anchor && activeSegment) {
+      hasReported.current = true;
+      latestOnActive.current?.({ anchor, segment: activeSegment, nodes });
+    } else if (hasReported.current) {
+      hasReported.current = false;
+      latestOnActive.current?.(null);
     }
-  }, [activeSegmentId]);
+  }, [anchor, activeSegment, nodes]);
+  useEffect(() => () => {
+    if (hasReported.current) {
+      latestOnActive.current?.(null);
+    }
+  }, []);
   const captionRef = useRef<HTMLDivElement>(null);
   const [captionFits, setCaptionFits] = useState(true);
   const caption = intl.formatMessage(messages.sunburstCaption);
@@ -120,7 +132,7 @@ const Sunburst = (
         {activeSegment && (
           <div
             key={activeSegment.id}
-            ref={anchorRef}
+            ref={setAnchor}
             data-testid="sunburst-anchor"
             className="competency-sunburst-anchor d-flex align-items-center justify-content-center position-absolute"
             style={{ left: diameter / 2 + activeSegment.centroid.x, top: diameter / 2 + activeSegment.centroid.y }}

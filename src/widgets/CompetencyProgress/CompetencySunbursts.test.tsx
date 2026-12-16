@@ -1,6 +1,6 @@
 import { initializeMockApp, IntlProvider } from '@openedx/frontend-base';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 
 import { buildCompetencyCards } from '@src/data/buildCompetencyCards';
 import type { CompetencyStatuses, RawCriterion, TaxonomySection } from '@src/data/types';
@@ -32,15 +32,17 @@ const statuses: CompetencyStatuses = { tags: new Map(), criteria: new Map() };
 
 describe('sunburstLayout', () => {
   it.each([
-    [1000, 1, 420, false],
-    [300, 1, 300, false],
-    [200, 1, 200, false],
-    [1000, 2, 420, true],
-    [600, 2, 280, true],
-    [599, 2, 320, false],
-    [250, 2, 250, false],
-  ] as const)('sizes %i px for %i chart(s) at %i px, side by side %s', (width, count, diameter, sideBySide) => {
-    expect(sunburstLayout(width, count)).toEqual({ diameter, sideBySide });
+    [1000, 1, 420, false, false],
+    [600, 1, 420, false, false],
+    [599, 1, 420, false, true],
+    [300, 1, 300, false, true],
+    [200, 1, 200, false, true],
+    [1000, 2, 420, true, false],
+    [600, 2, 280, true, false],
+    [599, 2, 320, false, true],
+    [250, 2, 250, false, true],
+  ] as const)('sizes %i px for %i chart(s) at %i px, side by side %s, panel %s', (width, count, diameter, sideBySide, isPanel) => {
+    expect(sunburstLayout(width, count)).toEqual({ diameter, sideBySide, isPanel });
   });
 });
 
@@ -159,5 +161,143 @@ describe('CompetencySunbursts', () => {
     // React reports the caught error to the console; those calls are expected here.
     expect(unexpectedErrors.length).toBeGreaterThan(0);
     unexpectedErrors.length = 0;
+  });
+
+  describe('tooltips', () => {
+    const tooltips = () => document.querySelectorAll('[data-sunburst-tooltip]');
+    const chartsOf = () => screen.getAllByRole('img');
+    const segmentIn = (chart: Element) => chart.querySelector('path[data-segment-id^="tag-"]') as SVGPathElement;
+    const dimmedPaths = (chart: Element) => chart.querySelectorAll('path[data-dimmed]');
+    const firePointer = (type: string, element: Element, pointerType?: string) => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true });
+      if (pointerType !== undefined) {
+        Object.defineProperty(event, 'pointerType', { value: pointerType });
+      }
+      fireEvent(element, event);
+    };
+    // Popper updates its position asynchronously, so each step waits for that update inside `act`.
+    const renderAndSettle = async (sections: TaxonomySection[]) => {
+      let result!: ReturnType<typeof renderSunbursts>;
+      await act(async () => {
+        result = renderSunbursts(sections);
+      });
+      return result;
+    };
+    const hoverFor250ms = async (segment: Element) => {
+      await act(async () => {
+        firePointer('pointerover', segment);
+        jest.advanceTimersByTime(250);
+      });
+    };
+    const tap = async (segment: Element) => {
+      await act(async () => {
+        firePointer('pointerup', segment, 'touch');
+      });
+    };
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('shows one floating card for the hovered segment at 1000px', async () => {
+      stubResizeObserverWithWidth(1000);
+      await renderAndSettle([accounting, workplace]);
+      await hoverFor250ms(segmentIn(chartsOf()[0]));
+      expect(tooltips()).toHaveLength(1);
+      expect(tooltips()[0]).toHaveClass('competency-sunburst-card');
+      expect(tooltips()[0]).toHaveTextContent('Ledgers');
+      expect(document.querySelector('.competency-sunburst-panel')).not.toBeInTheDocument();
+    });
+
+    it('fades the other chart and never the legend', async () => {
+      stubResizeObserverWithWidth(1000);
+      await renderAndSettle([accounting, workplace]);
+      await hoverFor250ms(segmentIn(chartsOf()[0]));
+      const second = chartsOf()[1];
+      expect(dimmedPaths(second)).toHaveLength(second.querySelectorAll('path').length);
+      expect(document.querySelector('.competency-sunburst-legend [data-dimmed]')).not.toBeInTheDocument();
+      expect(document.querySelector('.competency-sunburst-legend')).not.toHaveAttribute('data-dimmed');
+    });
+
+    it('moves the single tooltip to the other chart', async () => {
+      stubResizeObserverWithWidth(1000);
+      await renderAndSettle([accounting, workplace]);
+      await hoverFor250ms(segmentIn(chartsOf()[0]));
+      await act(async () => {
+        firePointer('pointerover', segmentIn(chartsOf()[1]));
+      });
+      expect(tooltips()).toHaveLength(1);
+      expect(tooltips()[0]).toHaveTextContent('Communication');
+      const first = chartsOf()[0];
+      expect(dimmedPaths(first)).toHaveLength(first.querySelectorAll('path').length);
+    });
+
+    it('shows the panel under the tapped chart below 600px', async () => {
+      stubResizeObserverWithWidth(400);
+      await renderAndSettle([accounting, workplace]);
+      const firstWrapper = chartsOf()[0].closest('.competency-sunburst')!.parentElement!;
+      await tap(segmentIn(chartsOf()[0]));
+      const panels = document.querySelectorAll('.competency-sunburst-panel');
+      expect(panels).toHaveLength(1);
+      expect(panels[0]).toHaveAttribute('data-sunburst-tooltip');
+      expect(panels[0]).toHaveTextContent('Ledgers');
+      expect(firstWrapper.nextElementSibling).toBe(panels[0]);
+      expect(panels[0].compareDocumentPosition(chartsOf()[1])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(document.querySelector('.competency-sunburst-card')).not.toBeInTheDocument();
+    });
+
+    it('dispatches a resize when the panel opens and closes', async () => {
+      stubResizeObserverWithWidth(400);
+      await renderAndSettle([accounting, workplace]);
+      const onResize = jest.fn();
+      window.addEventListener('resize', onResize);
+      try {
+        await tap(segmentIn(chartsOf()[0]));
+        expect(onResize).toHaveBeenCalledTimes(1);
+        await act(async () => {
+          fireEvent.pointerDown(document.body);
+        });
+        expect(document.querySelector('.competency-sunburst-panel')).not.toBeInTheDocument();
+        expect(onResize).toHaveBeenCalledTimes(2);
+      } finally {
+        window.removeEventListener('resize', onResize);
+      }
+    });
+
+    it('keeps one tooltip when the width crosses 600px', async () => {
+      let setObservedWidth!: (width: number) => void;
+      global.ResizeObserver = jest.fn().mockImplementation((callback: ResizeObserverCallback) => ({
+        observe: jest.fn(() => {
+          setObservedWidth = (width: number) => callback([{ contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver);
+          setObservedWidth(1000);
+        }),
+        unobserve: jest.fn(),
+        disconnect: jest.fn(),
+      }));
+      await renderAndSettle([accounting, workplace]);
+      await hoverFor250ms(segmentIn(chartsOf()[0]));
+      expect(tooltips()[0]).toHaveClass('competency-sunburst-card');
+      await act(async () => {
+        setObservedWidth(400);
+      });
+      expect(tooltips()).toHaveLength(1);
+      expect(tooltips()[0]).toHaveClass('competency-sunburst-panel');
+    });
+
+    it('drops the tooltip when the active segment leaves the tree', async () => {
+      stubResizeObserverWithWidth(1000);
+      const { rerender, queryClient } = await renderAndSettle([accounting, workplace]);
+      await hoverFor250ms(segmentIn(chartsOf()[0]));
+      expect(tooltips()).toHaveLength(1);
+      await act(async () => {
+        rerender(
+          <IntlProvider locale="en">
+            <QueryClientProvider client={queryClient}>
+              <CompetencySunbursts sections={[{ ...accounting, cards: [] }, workplace]} statuses={statuses} />
+            </QueryClientProvider>
+          </IntlProvider>,
+        );
+      });
+      expect(tooltips()).toHaveLength(0);
+    });
   });
 });
