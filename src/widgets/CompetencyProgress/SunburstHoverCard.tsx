@@ -40,6 +40,7 @@ const SunburstHoverCard = ({
     show
     target={anchor}
     placement={placement}
+    flip
     transition={false}
     popperConfig={{
       modifiers: [
