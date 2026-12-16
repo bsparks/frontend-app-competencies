@@ -118,8 +118,9 @@ export const layoutSunburst = (
       const inner = hole + node.ring * ringWidth;
       const ringOuter = inner + ringWidth;
       bandInner = inner;
-      bandEnd = Math.abs(node.ownEndAngle - node.endAngle) < EPSILON ? bandOuter : ringOuter;
-      if (Math.abs(node.ownEndAngle - node.endAngle) < EPSILON) {
+      const ownSpanIsWhole = Math.abs(node.ownEndAngle - node.endAngle) < EPSILON;
+      bandEnd = ownSpanIsWhole ? bandOuter : ringOuter;
+      if (ownSpanIsWhole) {
         d = sector(inner, bandOuter, node.startAngle, node.endAngle, isRtl);
       } else if (node.ownEndAngle - node.startAngle < EPSILON) {
         d = sector(inner, ringOuter, node.startAngle, node.endAngle, isRtl);

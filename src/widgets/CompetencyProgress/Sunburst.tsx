@@ -19,6 +19,10 @@ const MIN_CAPTION_DIAMETER = 320;
 // The in-segment icon shows only on a segment whose arc, at its centroid, is at least this long.
 const MIN_ICON_ARC_LENGTH = 22;
 
+/**
+ * What a chart reports for its active segment: the anchor box, the segment, and the chart's nodes.
+ * The anchor is mounted and sits at the segment's centroid.
+ */
 export interface SunburstActiveInfo {
   anchor: HTMLElement; segment: SunburstSegment; nodes: SunburstNode[];
 }
@@ -37,8 +41,11 @@ interface SunburstProps {
   /**
    * Called with the icon box, the active segment, and the chart's nodes once the active segment's
    * icon box mounts, and again whenever that segment or the nodes change while it stays active
-   * (new `statuses`, `section`, or `diameter`). Called with null when the box unmounts or the
-   * chart does. It is not called again by a re-render with unchanged props.
+   * (a new `activeSegmentId`, `statuses`, `section`, or `diameter`). The box is one element for as
+   * long as this chart has an active segment: it moves to a new segment's centroid and never
+   * remounts, so the box and segment of a call always belong together. Called with null when no
+   * segment is active here any more or the chart unmounts. It is not called again by a re-render
+   * with unchanged props.
    */
   onActive?: (info: SunburstActiveInfo | null) => void;
 }
@@ -131,9 +138,7 @@ const Sunburst = (
         </svg>
         {activeSegment && (
           <div
-            key={activeSegment.id}
             ref={setAnchor}
-            data-testid="sunburst-anchor"
             className="competency-sunburst-anchor d-flex align-items-center justify-content-center position-absolute"
             style={{ left: diameter / 2 + activeSegment.centroid.x, top: diameter / 2 + activeSegment.centroid.y }}
             aria-hidden="true"

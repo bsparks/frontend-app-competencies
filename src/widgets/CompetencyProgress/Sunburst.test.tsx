@@ -188,7 +188,7 @@ describe('Sunburst', () => {
     it('shows the status icon at the centroid of a long enough segment', () => {
       const { container } = render(chart({ activeSegmentId: 'tag-1' }, 400));
       const target = layoutSunburst(nodes, tagRingCount, 400, false).find(s => s.id === 'tag-1')!;
-      const anchor = container.querySelector('[data-testid="sunburst-anchor"]') as HTMLElement;
+      const anchor = container.querySelector('.competency-sunburst-anchor') as HTMLElement;
       expect(anchor).toHaveAttribute('aria-hidden', 'true');
       expect(anchor.querySelectorAll('.pgn__icon')).toHaveLength(1);
       expect(anchor.style.left).toBe(`${200 + target.centroid.x}px`);
@@ -206,7 +206,7 @@ describe('Sunburst', () => {
         makeOutline(Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`u${i}`, `u${i}`]))),
       );
       const { container } = render(chart({ section: crowded, activeSegmentId: 'criterion-1' }, 240));
-      const anchor = container.querySelector('[data-testid="sunburst-anchor"]') as HTMLElement;
+      const anchor = container.querySelector('.competency-sunburst-anchor') as HTMLElement;
       expect(anchor).toBeInTheDocument();
       expect(anchor.querySelector('.pgn__icon')).toBeNull();
     });
@@ -214,7 +214,7 @@ describe('Sunburst', () => {
     it('reports the anchor and clears it', () => {
       const onActive = jest.fn();
       const { container, rerender } = render(chart({ activeSegmentId: 'tag-1', onActive }));
-      const anchor = container.querySelector('[data-testid="sunburst-anchor"]');
+      const anchor = container.querySelector('.competency-sunburst-anchor');
       expect(onActive).toHaveBeenCalledTimes(1);
       expect(onActive).toHaveBeenLastCalledWith(
         expect.objectContaining({ anchor, segment: expect.objectContaining({ id: 'tag-1' }), nodes }),
@@ -240,8 +240,61 @@ describe('Sunburst', () => {
     });
 
     it('adds nothing focusable', () => {
-      const { container } = render(chart({ activeSegmentId: 'tag-1' }));
-      expect(container.querySelector('[tabindex]')).toBeNull();
+      const handlers = { onPointerOver: jest.fn(), onPointerLeave: jest.fn(), onPointerUp: jest.fn() };
+      const { container } = render(chart({ activeSegmentId: 'tag-1', svgHandlers: handlers }));
+      expect(container.querySelector('.competency-sunburst-anchor')).toBeInTheDocument();
+      expect(container.querySelectorAll('[tabindex], a, button')).toHaveLength(0);
+    });
+
+    it('keeps one anchor element across a switch of segment, moved to the new centroid', () => {
+      const { container, rerender } = render(chart({ activeSegmentId: 'tag-1' }));
+      const anchor = container.querySelector('.competency-sunburst-anchor') as HTMLElement;
+      const target = layoutSunburst(nodes, tagRingCount, 400, false).find(s => s.id === 'criterion-1')!;
+      rerender(chart({ activeSegmentId: 'criterion-1' }));
+      expect(container.querySelector('.competency-sunburst-anchor')).toBe(anchor);
+      expect(anchor.style.left).toBe(`${200 + target.centroid.x}px`);
+      expect(anchor.style.top).toBe(`${200 + target.centroid.y}px`);
+    });
+
+    it('only reports a connected anchor placed at the reported segment\'s centroid', () => {
+      const reports: { connected: boolean; left: string; top: string; id: string }[] = [];
+      const onActive = jest.fn((info: Parameters<NonNullable<React.ComponentProps<typeof Sunburst>['onActive']>>[0]) => {
+        if (info) {
+          reports.push({
+            connected: info.anchor.isConnected,
+            left: info.anchor.style.left,
+            top: info.anchor.style.top,
+            id: info.segment.id,
+          });
+        }
+      });
+      const { rerender } = render(chart({ activeSegmentId: 'tag-1', onActive }));
+      rerender(chart({ activeSegmentId: 'criterion-1', onActive }));
+      rerender(chart({ activeSegmentId: 'tag-2', onActive }));
+      const laidOut = layoutSunburst(nodes, tagRingCount, 400, false);
+      expect(reports.map(report => report.id)).toEqual(['tag-1', 'criterion-1', 'tag-2']);
+      reports.forEach(report => {
+        const target = laidOut.find(s => s.id === report.id)!;
+        expect(report.connected).toBe(true);
+        expect(report.left).toBe(`${200 + target.centroid.x}px`);
+        expect(report.top).toBe(`${200 + target.centroid.y}px`);
+      });
+    });
+
+    it('reports null when a chart holding the active segment unmounts', () => {
+      const onActive = jest.fn();
+      const { unmount } = render(chart({ activeSegmentId: 'tag-1', onActive }));
+      expect(onActive).toHaveBeenCalledTimes(1);
+      unmount();
+      expect(onActive).toHaveBeenCalledTimes(2);
+      expect(onActive).toHaveBeenLastCalledWith(null);
+    });
+
+    it('reports nothing on unmount when nothing was active', () => {
+      const onActive = jest.fn();
+      const { unmount } = render(chart({ onActive }));
+      unmount();
+      expect(onActive).not.toHaveBeenCalled();
     });
   });
 });

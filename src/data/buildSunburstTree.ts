@@ -43,7 +43,7 @@ export const buildSunburstTree = (section: TaxonomySection, statuses: Competency
     });
     criteria.forEach(({ criterionId, title }, i) => {
       const start = startAngle + i * share;
-      const criterionEntry = title === null ? null : statuses.criteria.get(criterionId) ?? null;
+      const criterionEntry = title === null ? null : (statuses.criteria.get(criterionId) ?? null);
       nodes.push({
         id: `criterion-${criterionId}`,
         kind: 'subsection',

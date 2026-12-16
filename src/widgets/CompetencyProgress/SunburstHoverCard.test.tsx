@@ -1,3 +1,5 @@
+import { IntlProvider } from '@openedx/frontend-base';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen } from '@testing-library/react';
 import renderWithProviders from '@src/tests/renderWithProviders';
 import type { SunburstTooltipContent } from '@src/data/types';
@@ -57,7 +59,7 @@ describe('SunburstHoverCard', () => {
     let result!: ReturnType<typeof renderWithProviders>;
     await act(async () => {
       result = renderWithProviders(
-        <SunburstHoverCard anchor={anchor} placement="right" content={content} hasStrip handlers={handlers} {...overrides} />,
+        <SunburstHoverCard anchor={anchor} positionKey="1:tag-1" placement="right" content={content} hasStrip handlers={handlers} {...overrides} />,
       );
     });
     return { handlers, ...result };
@@ -79,6 +81,38 @@ describe('SunburstHoverCard', () => {
     expect(props.flip).toBe(true);
     const flip = props.popperConfig.modifiers.find(modifier => modifier.name === 'flip');
     expect(flip?.options).toEqual({ fallbackPlacements: ['right', 'top', 'bottom'] });
+  });
+
+  it('follows an anchor that moved when the position key changes, keeping the same card element', async () => {
+    const rectAt = (x: number, y: number) => ({
+      x, y, left: x, top: y, right: x + 22, bottom: y + 22, width: 22, height: 22, toJSON: () => ({}),
+    }) as DOMRect;
+    jest.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(rectAt(100, 100));
+    const { rerender, queryClient } = await renderCard();
+    const card = document.querySelector('[data-sunburst-tooltip]') as HTMLElement;
+    const before = card.style.transform;
+    expect(before).not.toBe('');
+    (anchor.getBoundingClientRect as jest.Mock).mockReturnValue(rectAt(300, 300));
+    await act(async () => {
+      // Same provider tree as renderWithProviders, so the rerender updates the card rather than remounting it.
+      rerender(
+        <IntlProvider locale="en">
+          <QueryClientProvider client={queryClient}>
+            <SunburstHoverCard
+              anchor={anchor}
+              positionKey="1:tag-2"
+              placement="right"
+              content={{ ...content, name: 'Inference' }}
+              hasStrip
+              handlers={{ onPointerEnter: jest.fn(), onPointerLeave: jest.fn() }}
+            />
+          </QueryClientProvider>
+        </IntlProvider>,
+      );
+    });
+    expect(document.querySelector('[data-sunburst-tooltip]')).toBe(card);
+    expect(card).toHaveTextContent('Inference');
+    expect(card.style.transform).not.toBe(before);
   });
 
   it('adds the strip only for a hover', async () => {

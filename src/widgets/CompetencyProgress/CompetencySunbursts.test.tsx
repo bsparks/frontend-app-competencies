@@ -231,18 +231,82 @@ describe('CompetencySunbursts', () => {
       expect(dimmedPaths(first)).toHaveLength(first.querySelectorAll('path').length);
     });
 
+    it('keeps the same floating card, now showing the new name, when the hover moves within a chart', async () => {
+      stubResizeObserverWithWidth(1000);
+      await renderAndSettle([accounting, workplace]);
+      await hoverFor250ms(segmentIn(chartsOf()[0]));
+      const card = tooltips()[0];
+      expect(card).toHaveTextContent('Ledgers');
+      await act(async () => {
+        firePointer('pointerover', chartsOf()[0].querySelector('path[data-segment-id^="criterion-"]')!);
+      });
+      expect(tooltips()).toHaveLength(1);
+      expect(tooltips()[0]).toBe(card);
+      expect(card).not.toHaveTextContent('Ledgers');
+    });
+
     it('shows the panel under the tapped chart below 600px', async () => {
       stubResizeObserverWithWidth(400);
       await renderAndSettle([accounting, workplace]);
       const firstWrapper = chartsOf()[0].closest('.competency-sunburst')!.parentElement!;
+      const secondWrapper = chartsOf()[1].closest('.competency-sunburst')!.parentElement!;
       await tap(segmentIn(chartsOf()[0]));
       const panels = document.querySelectorAll('.competency-sunburst-panel');
       expect(panels).toHaveLength(1);
       expect(panels[0]).toHaveAttribute('data-sunburst-tooltip');
       expect(panels[0]).toHaveTextContent('Ledgers');
-      expect(firstWrapper.nextElementSibling).toBe(panels[0]);
-      expect(panels[0].compareDocumentPosition(chartsOf()[1])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      // Inside the tapped chart's own wrapper, after the chart and before the next chart's wrapper.
+      expect(panels[0].parentElement).toBe(firstWrapper);
+      expect(firstWrapper.lastElementChild).toBe(panels[0]);
+      expect(chartsOf()[0].closest('.competency-sunburst')!.compareDocumentPosition(panels[0]))
+        .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(firstWrapper.compareDocumentPosition(secondWrapper)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(firstWrapper.contains(chartsOf()[1])).toBe(false);
       expect(document.querySelector('.competency-sunburst-card')).not.toBeInTheDocument();
+    });
+
+    it('frames the panel with a border and no shadow, 16px under its chart', async () => {
+      stubResizeObserverWithWidth(400);
+      await renderAndSettle([accounting, workplace]);
+      await tap(segmentIn(chartsOf()[0]));
+      const panel = document.querySelector('.competency-sunburst-panel')!;
+      expect(panel).toHaveClass('border', 'shadow-none', 'mt-3', 'w-100');
+    });
+
+    it('keeps the same panel, and fires no resize, when the tap moves to another segment of the chart', async () => {
+      stubResizeObserverWithWidth(400);
+      await renderAndSettle([accounting, workplace]);
+      await tap(segmentIn(chartsOf()[0]));
+      const panel = document.querySelector('.competency-sunburst-panel');
+      expect(panel).toHaveTextContent('Ledgers');
+      const onResize = jest.fn();
+      window.addEventListener('resize', onResize);
+      try {
+        await tap(chartsOf()[0].querySelector('path[data-segment-id^="criterion-"]')!);
+        expect(document.querySelector('.competency-sunburst-panel')).toBe(panel);
+        expect(panel).not.toHaveTextContent('Ledgers');
+        expect(onResize).not.toHaveBeenCalled();
+      } finally {
+        window.removeEventListener('resize', onResize);
+      }
+    });
+
+    it('moves the panel under the other chart on a cross-chart tap, as the only panel and with no resize', async () => {
+      stubResizeObserverWithWidth(400);
+      await renderAndSettle([accounting, workplace]);
+      await tap(segmentIn(chartsOf()[0]));
+      const onResize = jest.fn();
+      window.addEventListener('resize', onResize);
+      try {
+        await tap(segmentIn(chartsOf()[1]));
+        const panels = document.querySelectorAll('.competency-sunburst-panel');
+        expect(panels).toHaveLength(1);
+        expect(panels[0]).toHaveTextContent('Communication');
+        expect(chartsOf()[1].closest('.competency-sunburst')!.parentElement).toBe(panels[0].parentElement);
+        expect(onResize).not.toHaveBeenCalled();
+      } finally {
+        window.removeEventListener('resize', onResize);
+      }
     });
 
     it('dispatches a resize when the panel opens and closes', async () => {
@@ -298,6 +362,44 @@ describe('CompetencySunbursts', () => {
         );
       });
       expect(tooltips()).toHaveLength(0);
+    });
+
+    it('clears every fade and listener when the active segment leaves the tree', async () => {
+      stubResizeObserverWithWidth(1000);
+      const { rerender, queryClient } = await renderAndSettle([accounting, workplace]);
+      await hoverFor250ms(segmentIn(chartsOf()[0]));
+      expect(dimmedPaths(chartsOf()[1]).length).toBeGreaterThan(0);
+      const remove = jest.spyOn(document, 'removeEventListener');
+      await act(async () => {
+        rerender(
+          <IntlProvider locale="en">
+            <QueryClientProvider client={queryClient}>
+              <CompetencySunbursts sections={[{ ...accounting, cards: [] }, workplace]} statuses={statuses} />
+            </QueryClientProvider>
+          </IntlProvider>,
+        );
+      });
+      expect(tooltips()).toHaveLength(0);
+      expect(document.querySelectorAll('[data-dimmed]')).toHaveLength(0);
+      expect(remove).toHaveBeenCalledWith('keydown', expect.any(Function));
+      remove.mockRestore();
+    });
+
+    it('clears the other chart\'s fade when the chart holding the active segment unmounts', async () => {
+      stubResizeObserverWithWidth(1000);
+      const { rerender, queryClient } = await renderAndSettle([accounting, workplace]);
+      await hoverFor250ms(segmentIn(chartsOf()[0]));
+      await act(async () => {
+        rerender(
+          <IntlProvider locale="en">
+            <QueryClientProvider client={queryClient}>
+              <CompetencySunbursts sections={[workplace]} statuses={statuses} />
+            </QueryClientProvider>
+          </IntlProvider>,
+        );
+      });
+      expect(tooltips()).toHaveLength(0);
+      expect(document.querySelectorAll('[data-dimmed]')).toHaveLength(0);
     });
   });
 });

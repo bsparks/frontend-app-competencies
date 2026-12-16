@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorBoundary, isRtl, useIntl } from '@openedx/frontend-base';
 import { Card } from '@openedx/paragon';
 import { buildSunburstTooltip } from '@src/data/sunburstTooltip';
@@ -55,23 +55,34 @@ const SunburstsInner = ({ sections, statuses }: { sections: TaxonomySection[]; s
 
   const isDrawn = isShown && width > 0;
   const intl = useIntl();
-  const { active, chartHandlers, tooltipHandlers } = useSunburstHover();
+  const {
+    active, dismiss, chartHandlers, tooltipHandlers,
+  } = useSunburstHover();
+  const activeNow = useRef(active);
+  activeNow.current = active;
   const [info, setInfo] = useState<ReportedInfo | null>(null);
   // One stable callback per chart, so a chart's reporting effect does not see a new `onActive` each render.
   const reporters = useRef(new Map<number, (next: SunburstActiveInfo | null) => void>());
   const reporterFor = useCallback((chartId: number) => {
     let report = reporters.current.get(chartId);
     if (!report) {
-      report = (next: SunburstActiveInfo | null) => setInfo(previous => {
-        if (next) {
-          return { ...next, chartId };
+      report = (next: SunburstActiveInfo | null) => {
+        // A chart reports null on a normal switch too, but by then `active` names another chart or
+        // segment. Still naming this chart means its active segment is gone from the tree.
+        if (!next && activeNow.current?.chartId === chartId) {
+          dismiss();
         }
-        return previous?.chartId === chartId ? null : previous;
-      });
+        setInfo(previous => {
+          if (next) {
+            return { ...next, chartId };
+          }
+          return previous?.chartId === chartId ? null : previous;
+        });
+      };
       reporters.current.set(chartId, report);
     }
     return report;
-  }, []);
+  }, [dismiss]);
 
   // The charts push the cards down, so the stock grade bar's popovers need to reposition.
   useEffect(() => {
@@ -81,7 +92,10 @@ const SunburstsInner = ({ sections, statuses }: { sections: TaxonomySection[]; s
   }, [isDrawn]);
 
   const layout = isShown ? sunburstLayout(width, sections.length as 1 | 2) : null;
-  const shown = active && info && info.chartId === active.chartId && info.segment.id === active.segmentId ? info : null;
+  // `info` arrives from the chart's effect, one commit after `active` changes. In that commit the
+  // previous info keeps showing, so a switch never unmounts the tooltip; `info` is cleared when the
+  // chart stops reporting an active segment.
+  const shown = active && info ? info : null;
   const hasPanel = isDrawn && !!layout?.isPanel && shown !== null;
 
   // The panel pushes what follows it, so the stock grade bar's popovers need to reposition.
@@ -111,34 +125,36 @@ const SunburstsInner = ({ sections, statuses }: { sections: TaxonomySection[]; s
             style={{ gap: CHART_GAP }}
           >
             {sections.map(section => (
-              <Fragment key={section.taxonomyId}>
-                <div>
-                  <Sunburst
-                    section={section}
-                    statuses={statuses}
-                    diameter={diameter}
-                    showTaxonomyName={sections.length === 2}
-                    activeSegmentId={active?.chartId === section.taxonomyId ? active.segmentId : null}
-                    isOtherChartActive={active !== null && active.chartId !== section.taxonomyId}
-                    svgHandlers={chartHandlers(section.taxonomyId)}
-                    onActive={reporterFor(section.taxonomyId)}
-                  />
-                </div>
+              <div
+                key={section.taxonomyId}
+                className={isPanel ? 'w-100 d-flex flex-column align-items-center' : undefined}
+              >
+                <Sunburst
+                  section={section}
+                  statuses={statuses}
+                  diameter={diameter}
+                  showTaxonomyName={sections.length === 2}
+                  activeSegmentId={active?.chartId === section.taxonomyId ? active.segmentId : null}
+                  isOtherChartActive={active !== null && active.chartId !== section.taxonomyId}
+                  svgHandlers={chartHandlers(section.taxonomyId)}
+                  onActive={reporterFor(section.taxonomyId)}
+                />
                 {isPanel && shown && content && shown.chartId === section.taxonomyId && (
                   <Card
                     data-sunburst-tooltip=""
-                    className="competency-sunburst-panel w-100 p-3"
+                    className="competency-sunburst-panel border shadow-none w-100 mt-3 p-2.5"
                     {...tooltipHandlers}
                   >
                     <SunburstTooltip content={content} />
                   </Card>
                 )}
-              </Fragment>
+              </div>
             ))}
           </div>
           {!isPanel && shown && content && (
             <SunburstHoverCard
               anchor={shown.anchor}
+              positionKey={`${shown.chartId}:${shown.segment.id}`}
               placement={tooltipPlacement(shown.segment.centroid.x, isRtl(intl.locale))}
               content={content}
               hasStrip={active?.via === 'hover'}
