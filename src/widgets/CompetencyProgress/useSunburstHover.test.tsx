@@ -3,7 +3,7 @@ import { collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors } from 
 import { useSunburstHover } from './useSunburstHover';
 
 const Harness = () => {
-  const { active, chartHandlers, tooltipHandlers } = useSunburstHover();
+  const { active, chartHandlers, tooltipHandlers, dismiss } = useSunburstHover();
   return (
     <div>
       <svg data-testid="chart-1" {...chartHandlers(1)}>
@@ -16,6 +16,7 @@ const Harness = () => {
       </svg>
       {active && <div data-testid="tooltip" data-sunburst-tooltip="" {...tooltipHandlers}><span data-testid="tooltip-text">x</span></div>}
       <button type="button">outside</button>
+      <button type="button" onClick={dismiss}>dismiss</button>
       <output data-testid="active">{JSON.stringify(active)}</output>
     </div>
   );
@@ -172,6 +173,46 @@ describe('useSunburstHover', () => {
     over('a');
     advance(250);
     expect(activeValue()).toMatchObject({ segmentId: 'a' });
+  });
+
+  it('does not remember an Escape that closed the tooltip while the pointer was on the card', () => {
+    render(<Harness />);
+    showA();
+    leaveChart();
+    fireEvent.pointerEnter(screen.getByTestId('tooltip'));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(activeValue()).toBeNull();
+    over('a');
+    advance(250);
+    expect(activeValue()).toMatchObject({ segmentId: 'a' });
+  });
+
+  it('dismisses an open tooltip at once, and cancels a pending close', () => {
+    render(<Harness />);
+    showA();
+    leaveChart();
+    fireEvent.click(screen.getByText('dismiss'));
+    expect(activeValue()).toBeNull();
+    advance(1000);
+    expect(activeValue()).toBeNull();
+  });
+
+  it('dismisses a pending first show', () => {
+    render(<Harness />);
+    over('a');
+    fireEvent.click(screen.getByText('dismiss'));
+    advance(1000);
+    expect(activeValue()).toBeNull();
+  });
+
+  it('removes its document listeners after a dismiss', () => {
+    const remove = jest.spyOn(document, 'removeEventListener');
+    render(<Harness />);
+    showA();
+    fireEvent.click(screen.getByText('dismiss'));
+    expect(remove).toHaveBeenCalledWith('keydown', expect.any(Function));
+    expect(remove).toHaveBeenCalledWith('pointerdown', expect.any(Function));
+    remove.mockRestore();
   });
 
   it('ignores other keys', () => {

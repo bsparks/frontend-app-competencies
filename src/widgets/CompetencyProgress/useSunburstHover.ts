@@ -2,12 +2,16 @@ import {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
 
+/** The page's active segment: the chart and segment, and whether a hover or a tap made it active. */
 export interface ActiveSegment {
   chartId: number; segmentId: string; via: 'hover' | 'tap';
 }
 
+/** What `useSunburstHover` returns: the active segment and the handlers that drive it. */
 export interface SunburstHover {
   active: ActiveSegment | null;
+  /** Closes the tooltip now and cancels any pending show or close. */
+  dismiss: () => void;
   /** Spread on a chart's `<svg>`. */
   chartHandlers: (chartId: number) => {
     onPointerOver: (event: React.PointerEvent) => void;
@@ -21,7 +25,9 @@ export interface SunburstHover {
   };
 }
 
+/** How long a mouse pointer must stay over the segments before the first tooltip shows. */
 export const FIRST_SHOW_PAUSE_MS = 250;
+/** How long after the pointer leaves the segments and the tooltip before an open tooltip closes. */
 export const CLOSE_GRACE_MS = 150;
 
 interface Target {
@@ -43,8 +49,8 @@ const segmentOf = (target: EventTarget | null) => (
  * A mouse pointer waits `FIRST_SHOW_PAUSE_MS` over a segment before the first tooltip, switches segments at
  * once while one shows, and closes `CLOSE_GRACE_MS` after leaving the segments and the tooltip. A tap
  * activates a segment at once. While a tooltip is open, a press outside the segments and the tooltip, or
- * Escape, closes it; after Escape that segment stays closed until the pointer enters another segment or
- * leaves the chart. Timers and document listeners are removed on unmount.
+ * Escape, closes it; after Escape with the pointer on a segment, that segment stays closed until the pointer
+ * enters another segment or leaves the chart. `dismiss` closes it from outside. Timers and document listeners are removed on unmount.
  */
 export const useSunburstHover = (): SunburstHover => {
   const [active, setActive] = useState<ActiveSegment | null>(null);
@@ -53,6 +59,7 @@ export const useSunburstHover = (): SunburstHover => {
   const graceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingTarget = useRef<Target | null>(null);
   const escapeClosed = useRef<Target | null>(null);
+  const isPointerOnSegment = useRef(false);
 
   const activate = useCallback((next: ActiveSegment | null) => {
     activeRef.current = next;
@@ -116,6 +123,7 @@ export const useSunburstHover = (): SunburstHover => {
         return;
       }
       const segmentId = segmentOf(event.target);
+      isPointerOnSegment.current = segmentId !== null;
       if (segmentId === null) {
         leave();
       } else {
@@ -126,6 +134,7 @@ export const useSunburstHover = (): SunburstHover => {
       if (event.pointerType === 'touch') {
         return;
       }
+      isPointerOnSegment.current = false;
       escapeClosed.current = null;
       leave();
     },
@@ -161,30 +170,34 @@ export const useSunburstHover = (): SunburstHover => {
     },
   }), [cancelGrace, leave]);
 
+  const dismiss = useCallback(() => {
+    cancelPause();
+    cancelGrace();
+    activate(null);
+  }, [cancelPause, cancelGrace, activate]);
+
   const isOpen = active !== null;
   useEffect(() => {
     if (!isOpen) {
       return undefined;
     }
-    const close = () => {
-      cancelPause();
-      cancelGrace();
-      activate(null);
-    };
     const onPointerDown = (event: PointerEvent) => {
       const { target } = event;
       if (target instanceof Element && target.closest(`${SEGMENT_SELECTOR}, ${TOOLTIP_SELECTOR}`)) {
         return;
       }
-      close();
+      dismiss();
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') {
         return;
       }
       const current = activeRef.current;
-      escapeClosed.current = current && { chartId: current.chartId, segmentId: current.segmentId };
-      close();
+      // Only a pointer resting on a segment would re-enter it at once, so only then is the segment remembered.
+      escapeClosed.current = current && isPointerOnSegment.current
+        ? { chartId: current.chartId, segmentId: current.segmentId }
+        : null;
+      dismiss();
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -192,12 +205,12 @@ export const useSunburstHover = (): SunburstHover => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [isOpen, cancelPause, cancelGrace, activate]);
+  }, [isOpen, dismiss]);
 
   useEffect(() => () => {
     cancelPause();
     cancelGrace();
   }, [cancelPause, cancelGrace]);
 
-  return { active, chartHandlers, tooltipHandlers };
+  return { active, dismiss, chartHandlers, tooltipHandlers };
 };
