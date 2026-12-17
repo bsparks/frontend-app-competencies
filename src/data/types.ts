@@ -135,20 +135,40 @@ interface SunburstNodeBase {
   status: DisplayStatus;
   startAngle: number;
   endAngle: number;
+  /** The ids of the node's ancestor tags, outermost first; empty for a card heading. */
+  ancestorIds: string[];
 }
 /**
  * A tag's `ring` is 0 for a card heading and grows by one per nesting depth. Its own span runs
  * from `startAngle` to `ownEndAngle` and covers its own subsections, or all of its span when it
- * has no subsections and no child rows.
+ * has no subsections and no child rows. `card` is the tag's card node, and `entry` is the tag's
+ * recorded status, or `null` when the learner has none (`status` is then `Available`).
  */
 export interface SunburstTagNode extends SunburstNodeBase {
-  kind: 'tag'; ring: number; ownEndAngle: number;
+  kind: 'tag'; ring: number; ownEndAngle: number; card: CardNode; entry: TagStatus | null;
 }
-/** A subsection has no ring and no own span. */
+/**
+ * A subsection has no ring and no own span. `title` is its outline title and `entry` is its
+ * recorded status, or `null` when it has none. A hidden subsection has `null` for both.
+ */
 export interface SunburstSubsectionNode extends SunburstNodeBase {
-  kind: 'subsection';
+  kind: 'subsection'; title: string | null; entry: CriterionStatus | null;
 }
 /** The nodes of one taxonomy in reading order, and how many tag rings they use. */
 export interface SunburstTree {
   nodes: SunburstNode[]; tagRingCount: number;
 }
+
+/**
+ * What a sunburst tooltip shows for one segment. `count` is the number of subsections under a
+ * competency, hidden ones included. `rule` is set only for a competency whose whole requirement is
+ * one rule; `iconStatuses` is `null` when there are too many subsections to show as icons.
+ */
+export type SunburstTooltipContent =
+  | {
+    kind: 'competency'; name: string; status: TagDisplayStatus | null; count: number;
+    rule: { requires: 'all' | 'any'; rule: EffectiveRule } | null;
+    iconStatuses: DisplayStatus[] | null;
+  }
+  | { kind: 'subsection'; name: string; status: CriterionStatus | null }
+  | { kind: 'hidden' };

@@ -111,6 +111,31 @@ const messages = defineMessages({
     defaultMessage: 'Summary of your competency statuses in {taxonomy}. The cards below list every competency and its status.',
     description: 'Text alternative of a competency sunburst chart when the page shows two charts; {taxonomy} is the taxonomy name',
   },
+  tooltipAssignments: {
+    id: 'competencies.progress.tooltipAssignments',
+    defaultMessage: '{count, plural, one {# assignment} other {# assignments}}',
+    description: 'Line in a sunburst competency tooltip: how many assignments the competency has; shown in capital letters',
+  },
+  tooltipCompleteAll: {
+    id: 'competencies.progress.tooltipCompleteAll',
+    defaultMessage: 'Complete all {rule}',
+    description: 'Line in a sunburst competency tooltip when one rule covers the competency and every assignment must meet it; {rule} is the rule text, such as "at 80% or better"; shown in capital letters',
+  },
+  tooltipCompleteAny: {
+    id: 'competencies.progress.tooltipCompleteAny',
+    defaultMessage: 'Complete any {rule}',
+    description: 'Line in a sunburst competency tooltip when one rule covers the competency and one assignment meeting it is enough; {rule} is the rule text, such as "at 80% or better"; shown in capital letters',
+  },
+  tooltipMultipleRequirements: {
+    id: 'competencies.progress.tooltipMultipleRequirements',
+    defaultMessage: 'Multiple requirements',
+    description: 'Line in a sunburst competency tooltip when the competency has more than one rule; shown in capital letters',
+  },
+  tooltipHiddenSubsection: {
+    id: 'competencies.progress.tooltipHiddenSubsection',
+    defaultMessage: 'A subsection that isn\'t visible to you',
+    description: 'Sunburst tooltip text for a subsection the learner cannot see',
+  },
 });
 
 export default messages;

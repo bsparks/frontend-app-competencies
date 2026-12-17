@@ -12,6 +12,24 @@
     &[data-status="PartiallyAttempted"] { fill: var(--competency-status-partially-attempted); }
     &[data-status="AttemptedNotDemonstrated"] { fill: var(--competency-status-not-demonstrated); }
     &[data-status="Demonstrated"] { fill: var(--competency-status-demonstrated); }
+    &[data-dimmed] { fill-opacity: 0.2; }
+  }
+}
+
+.competency-sunburst-anchor {
+  width: 22px;
+  height: 22px;
+  // The inline `left` is already mirrored for right-to-left, so the build must not mirror this.
+  /*! rtl:ignore */
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+
+  .pgn__icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background-color: var(--pgn-color-white);
+    box-shadow: 0 0 0 2px var(--pgn-color-white), 0 1px 3px 2px rgba(0, 0, 0, .2);
   }
 }
 
@@ -28,14 +46,65 @@
   li {
     gap: var(--pgn-spacing-spacer-1-5);
   }
+}
 
-  .competency-status-available .pgn__icon {
+// The bare status icons: the legend entries, the anchor's icon, and the tooltip's icon row. The
+// status oval is a Paragon `.badge` with the same status class and is not one of them.
+.competency-status-icon {
+  &.competency-status-available .pgn__icon {
     color: var(--pgn-color-gray-600);
 
     svg { fill: var(--competency-status-available); }
   }
 
-  .competency-status-partially-attempted .pgn__icon { color: var(--competency-status-partially-attempted); }
-  .competency-status-not-demonstrated .pgn__icon { color: var(--competency-status-not-demonstrated); }
-  .competency-status-demonstrated .pgn__icon { color: var(--competency-status-demonstrated); }
+  &.competency-status-partially-attempted .pgn__icon { color: var(--competency-status-partially-attempted); }
+  &.competency-status-not-demonstrated .pgn__icon { color: var(--competency-status-not-demonstrated); }
+  &.competency-status-demonstrated .pgn__icon { color: var(--competency-status-demonstrated); }
 }
+
+.competency-sunburst-card {
+  width: 265px;
+  max-width: calc(100vw - 32px);
+  z-index: var(--pgn-elevation-popover-zindex);
+}
+
+// The bridge sits on the side of the card that faces the anchor, which Popper picks as a physical
+// side in either direction, so the build must not mirror these rules.
+/*! rtl:begin:ignore */
+// A transparent bridge across the gap between the card and the anchor, so the pointer can cross
+// it. Popper's arrow modifier places it along the card's edge, level with the anchor. It is 31px
+// across, the 20px offset in SunburstHoverCard.tsx plus half the 22px anchor box, and 22px along
+// the edge.
+.competency-sunburst-card-bridge {
+  position: absolute;
+}
+
+// Off, for a tap-opened card: the bridge stays mounted but lets the pointer through.
+.competency-sunburst-card-bridge-off {
+  pointer-events: none;
+}
+
+.competency-sunburst-card[data-placement^="right"] .competency-sunburst-card-bridge {
+  right: 100%;
+  width: 31px;
+  height: 22px;
+}
+
+.competency-sunburst-card[data-placement^="left"] .competency-sunburst-card-bridge {
+  left: 100%;
+  width: 31px;
+  height: 22px;
+}
+
+.competency-sunburst-card[data-placement^="top"] .competency-sunburst-card-bridge {
+  top: 100%;
+  width: 22px;
+  height: 31px;
+}
+
+.competency-sunburst-card[data-placement^="bottom"] .competency-sunburst-card-bridge {
+  bottom: 100%;
+  width: 22px;
+  height: 31px;
+}
+/*! rtl:end:ignore */

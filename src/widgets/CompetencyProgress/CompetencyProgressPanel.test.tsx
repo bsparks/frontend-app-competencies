@@ -1,7 +1,7 @@
 import MockAdapter from 'axios-mock-adapter';
 import { getAuthenticatedHttpClient, getSiteConfig, initializeMockApp } from '@openedx/frontend-base';
 import type { QueryClient } from '@tanstack/react-query';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 
 import {
@@ -453,7 +453,22 @@ describe('CompetencyProgressPanel', () => {
       expect(segment(container, 'criterion-1')).toHaveAttribute('data-status', 'Available');
     });
 
-    it('dispatches a window resize when the sunburst appears', async () => {
+    it('dispatches a window resize when the sunburst changes the height of its container', async () => {
+      let reportSize!: (size: { width: number; height: number }) => void;
+      global.ResizeObserver = jest.fn().mockImplementation((callback: ResizeObserverCallback) => ({
+        // The cards' text truncation observes too, so only the charts' container is driven.
+        observe: jest.fn((element: Element) => {
+          const report = (size: { width: number; height: number }) => (
+            callback([{ contentRect: size } as ResizeObserverEntry], {} as ResizeObserver)
+          );
+          if (element.classList.contains('competency-sunbursts')) {
+            reportSize = report;
+          }
+          report({ width: 600, height: 0 });
+        }),
+        unobserve: jest.fn(),
+        disconnect: jest.fn(),
+      }));
       axiosMock.onGet(criteriaUrl).reply(200, exampleResponse);
       axiosMock.onGet(statusesUrl).reply(200, makeStatuses({ 1: 'Demonstrated' }));
       axiosMock.onGet(progressUrl).reply(200, progress);
@@ -465,6 +480,7 @@ describe('CompetencyProgressPanel', () => {
       renderPanel();
 
       await screen.findByRole('img');
+      act(() => reportSize({ width: 600, height: 640 }));
       expect(resizesWithChart).toContain(true);
     });
   });

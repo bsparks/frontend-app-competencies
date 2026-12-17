@@ -18,7 +18,7 @@ const SunburstLegend = () => {
       {LEGEND_ORDER.map(status => {
         const { icon, label, className } = statusDisplay[status];
         return (
-          <li key={status} className={`${className} d-flex align-items-center small`}>
+          <li key={status} className={`${className} competency-status-icon d-flex align-items-center small`}>
             <Icon src={icon} size="xs" />
             {intl.formatMessage(label)}
           </li>

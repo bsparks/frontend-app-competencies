@@ -22,6 +22,9 @@ const tagNode = (overrides: Partial<SunburstTagNode> = {}): SunburstTagNode => (
   startAngle: 0,
   endAngle: Math.PI / 2,
   ownEndAngle: Math.PI / 2,
+  ancestorIds: [],
+  card: { path: ['Tag'], name: 'Tag', tagId: 1, hasCriteria: false, groups: null, children: [] },
+  entry: null,
   ...overrides,
 });
 
@@ -31,6 +34,9 @@ const subsectionNode = (overrides: Partial<SunburstSubsectionNode> = {}): Sunbur
   status: 'Available',
   startAngle: 0,
   endAngle: Math.PI / 2,
+  ancestorIds: [],
+  title: null,
+  entry: null,
   ...overrides,
 });
 
@@ -190,6 +196,55 @@ describe('layoutSunburst', () => {
       subsectionNode({ id: 'criterion-2', status: 'PartiallyAttempted' }),
     ];
     const result = layoutSunburst(input, 2, DIAMETER, false);
-    expect(result).toEqual(input.map(candidate => ({ ...candidate, d: expect.stringMatching(/^M.*Z$/) })));
+    expect(result).toEqual(input.map(candidate => ({
+      ...candidate,
+      d: expect.stringMatching(/^M.*Z$/),
+      centroid: { x: expect.any(Number), y: expect.any(Number) },
+      midArcLength: expect.any(Number),
+    })));
+  });
+
+  describe('centroid', () => {
+    const halfTurn = Math.PI / 2;
+
+    it('puts a subsection centroid mid-ring at its angular midpoint', () => {
+      const [segment] = layoutSunburst([subsectionNode({ startAngle: 0, endAngle: halfTurn })], 2, DIAMETER, false);
+      expect(segment.centroid.x).toBeCloseTo(124.10);
+      expect(segment.centroid.y).toBeCloseTo(-124.10);
+      expect(segment.midArcLength).toBeCloseTo(275.67);
+    });
+
+    it('measures a tag with no child rows across its ring out to the band edge', () => {
+      const [segment] = layoutSunburst(
+        [tagNode({ ring: 0, startAngle: 0, endAngle: Math.PI, ownEndAngle: Math.PI })], 2, DIAMETER, false,
+      );
+      expect(segment.centroid.x).toBeCloseTo(111.94);
+      expect(segment.centroid.y).toBeCloseTo(0);
+      expect(segment.midArcLength).toBeCloseTo(Math.PI * 111.94);
+    });
+
+    it('measures a tag with child rows across its one ring', () => {
+      [0, halfTurn].forEach(ownEndAngle => {
+        const [segment] = layoutSunburst(
+          [tagNode({ ring: 0, startAngle: 0, endAngle: Math.PI, ownEndAngle })], 2, DIAMETER, false,
+        );
+        expect(Math.hypot(segment.centroid.x, segment.centroid.y)).toBeCloseTo(85.41);
+        expect(segment.midArcLength).toBeCloseTo(Math.PI * 85.41);
+      });
+    });
+
+    it('puts a full-circle centroid on the vertical centre line', () => {
+      const [segment] = layoutSunburst(
+        [tagNode({ ring: 0, startAngle: 0, endAngle: 2 * Math.PI, ownEndAngle: 2 * Math.PI })], 2, DIAMETER, false,
+      );
+      expect(segment.centroid.x).toBeCloseTo(0);
+      expect(segment.centroid.y).toBeGreaterThan(0);
+    });
+
+    it('mirrors the centroid in a right-to-left chart', () => {
+      const [segment] = layoutSunburst([subsectionNode({ startAngle: 0, endAngle: halfTurn })], 2, DIAMETER, true);
+      expect(segment.centroid.x).toBeCloseTo(-124.10);
+      expect(segment.centroid.y).toBeCloseTo(-124.10);
+    });
   });
 });
