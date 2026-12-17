@@ -6,6 +6,7 @@ import messages from './messages';
 import { formatRuleText } from './ruleText';
 import StatusOval from './StatusOval';
 import statusDisplay from './statusDisplay';
+import './Sunburst.scss';
 
 const LINE_CLASSES = 'text-uppercase text-break micro mt-1 mb-0';
 
@@ -55,12 +56,11 @@ const SunburstTooltip = ({ content }: { content: SunburstTooltipContent }) => {
     );
   }
 
-  const ruleText = content.rule ? formatRuleText(content.rule.rule, intl) : null;
   let requirement = intl.formatMessage(messages.tooltipMultipleRequirements);
-  if (content.rule && ruleText !== null) {
+  if (content.rule) {
     requirement = intl.formatMessage(
       content.rule.requires === 'all' ? messages.tooltipCompleteAll : messages.tooltipCompleteAny,
-      { rule: ruleText },
+      { rule: formatRuleText(content.rule.rule, intl) },
     );
   }
 
@@ -76,7 +76,7 @@ const SunburstTooltip = ({ content }: { content: SunburstTooltipContent }) => {
       {content.iconStatuses && content.iconStatuses.length > 0 && (
         <div aria-hidden="true" className="d-flex flex-wrap mt-2">
           {withKeys(content.iconStatuses).map(({ status, key }) => (
-            <span key={key} className={`${statusDisplay[status].className} mr-1`}>
+            <span key={key} className={`${statusDisplay[status].className} competency-status-icon mr-1`}>
               <Icon src={statusDisplay[status].icon} size="xs" data-icon-status={status} />
             </span>
           ))}

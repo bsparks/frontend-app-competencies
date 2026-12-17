@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors } from '@src/tests/libraryTestNoise';
-import { useSunburstHover } from './useSunburstHover';
+import { CLOSE_GRACE_MS, FIRST_SHOW_PAUSE_MS, useSunburstHover } from './useSunburstHover';
 
 const Harness = () => {
   const { active, chartHandlers, tooltipHandlers, dismiss } = useSunburstHover();
@@ -55,26 +55,56 @@ describe('useSunburstHover', () => {
 
   const showA = () => {
     over('a');
-    advance(250);
+    advance(FIRST_SHOW_PAUSE_MS);
     expect(activeValue()).toEqual({ chartId: 1, segmentId: 'a', via: 'hover' });
   };
+
+  it('pauses 250ms before the first tooltip and 150ms before closing', () => {
+    expect(FIRST_SHOW_PAUSE_MS).toBe(250);
+    expect(CLOSE_GRACE_MS).toBe(150);
+  });
 
   it('waits 250ms before the first tooltip', () => {
     render(<Harness />);
     over('a');
-    advance(249);
+    advance(FIRST_SHOW_PAUSE_MS - 1);
     expect(activeValue()).toBeNull();
     advance(1);
     expect(activeValue()).toEqual({ chartId: 1, segmentId: 'a', via: 'hover' });
   });
 
-  it('retargets the pause without restarting it', () => {
+  it('restarts the pause when the pointer moves to another segment', () => {
     render(<Harness />);
     over('a');
-    advance(200);
+    advance(100);
     over('b');
-    advance(50);
+    advance(FIRST_SHOW_PAUSE_MS - 1);
+    expect(activeValue()).toBeNull();
+    advance(100);
     expect(activeValue()).toEqual({ chartId: 1, segmentId: 'b', via: 'hover' });
+  });
+
+  it('leaves the pause running when the pointer re-enters the same pending segment', () => {
+    render(<Harness />);
+    over('a');
+    advance(100);
+    over('a');
+    advance(FIRST_SHOW_PAUSE_MS - 100);
+    expect(activeValue()).toEqual({ chartId: 1, segmentId: 'a', via: 'hover' });
+  });
+
+  it('shows nothing for a slow sweep over three segments', () => {
+    render(<Harness />);
+    over('a');
+    advance(100);
+    over('b');
+    advance(100);
+    over('c');
+    advance(100);
+    expect(activeValue()).toBeNull();
+    leaveChart();
+    advance(1000);
+    expect(activeValue()).toBeNull();
   });
 
   it('shows nothing for a quick pass', () => {
@@ -113,7 +143,7 @@ describe('useSunburstHover', () => {
     advance(1000);
     expect(activeValue()).toMatchObject({ segmentId: 'a' });
     fireEvent.pointerLeave(screen.getByTestId('tooltip'));
-    advance(150);
+    advance(CLOSE_GRACE_MS);
     expect(activeValue()).toBeNull();
   });
 
@@ -131,12 +161,12 @@ describe('useSunburstHover', () => {
     render(<Harness />);
     showA();
     over('hole-1');
-    advance(149);
+    advance(CLOSE_GRACE_MS - 1);
     expect(activeValue()).toMatchObject({ segmentId: 'a' });
     advance(1);
     expect(activeValue()).toBeNull();
     over('b');
-    advance(249);
+    advance(FIRST_SHOW_PAUSE_MS - 1);
     expect(activeValue()).toBeNull();
     advance(1);
     expect(activeValue()).toMatchObject({ segmentId: 'b' });
@@ -161,8 +191,20 @@ describe('useSunburstHover', () => {
     advance(1000);
     expect(activeValue()).toBeNull();
     over('b');
-    advance(250);
+    advance(FIRST_SHOW_PAUSE_MS);
     expect(activeValue()).toMatchObject({ segmentId: 'b' });
+  });
+
+  it('reopens the Escape-closed segment after the pointer moves over the chart\'s background', () => {
+    render(<Harness />);
+    showA();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    over('hole-1');
+    over('a');
+    advance(FIRST_SHOW_PAUSE_MS - 1);
+    expect(activeValue()).toBeNull();
+    advance(1);
+    expect(activeValue()).toMatchObject({ segmentId: 'a' });
   });
 
   it('reopens the Escape-closed segment after the pointer leaves the chart', () => {
@@ -171,7 +213,7 @@ describe('useSunburstHover', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     leaveChart();
     over('a');
-    advance(250);
+    advance(FIRST_SHOW_PAUSE_MS);
     expect(activeValue()).toMatchObject({ segmentId: 'a' });
   });
 
@@ -183,7 +225,7 @@ describe('useSunburstHover', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(activeValue()).toBeNull();
     over('a');
-    advance(250);
+    advance(FIRST_SHOW_PAUSE_MS);
     expect(activeValue()).toMatchObject({ segmentId: 'a' });
   });
 
@@ -278,22 +320,73 @@ describe('useSunburstHover', () => {
       up('hole-1', touch);
       expect(activeValue()).toBeNull();
     });
+  });
 
-    it('opens nothing when a touch is cancelled', () => {
+  describe('pen', () => {
+    const pen = { pointerType: 'pen' };
+    const out = (id: string, init: { pointerType?: string }) => firePointer('pointerout', screen.getByTestId(id), init);
+
+    it('opens on a hover pause, as a mouse does', () => {
       render(<Harness />);
-      fireEvent.pointerDown(screen.getByTestId('a'), touch);
-      fireEvent.pointerCancel(screen.getByTestId('a'), touch);
+      over('a', pen);
+      advance(FIRST_SHOW_PAUSE_MS - 1);
+      expect(activeValue()).toBeNull();
+      advance(1);
+      expect(activeValue()).toEqual({ chartId: 1, segmentId: 'a', via: 'hover' });
+    });
+
+    it('closes a hover-opened tooltip after the grace delay when it leaves the chart', () => {
+      render(<Harness />);
+      over('a', pen);
+      advance(FIRST_SHOW_PAUSE_MS);
+      out('chart-1', pen);
+      advance(CLOSE_GRACE_MS);
+      expect(activeValue()).toBeNull();
+    });
+
+    it('opens a tooltip at once on a tap, and keeps it when the lifted pen leaves the chart', () => {
+      render(<Harness />);
+      over('a', pen);
+      advance(80);
+      fireEvent.pointerDown(screen.getByTestId('a'), pen);
+      up('a', pen);
+      expect(activeValue()).toEqual({ chartId: 1, segmentId: 'a', via: 'tap' });
+      out('chart-1', pen);
+      advance(400);
+      expect(activeValue()).toEqual({ chartId: 1, segmentId: 'a', via: 'tap' });
+    });
+
+    it.each([['b', 'chart-1', 1], ['c', 'chart-2', 2]])('opens a second tap on segment %s and keeps it when the pen lifts away', (id, chartId, chartNumber) => {
+      render(<Harness />);
+      up('a', pen);
+      expect(activeValue()).toEqual({ chartId: 1, segmentId: 'a', via: 'tap' });
+      over(id, pen);
+      advance(80);
+      fireEvent.pointerDown(screen.getByTestId(id), pen);
+      up(id, pen);
+      expect(activeValue()).toEqual({ chartId: chartNumber, segmentId: id, via: 'tap' });
+      out(chartId, pen);
+      advance(400);
+      expect(activeValue()).toEqual({ chartId: chartNumber, segmentId: id, via: 'tap' });
+    });
+
+    it('keeps a tap-opened tooltip when the pen leaves the tooltip, and closes it on a press outside', () => {
+      render(<Harness />);
+      up('a', pen);
+      fireEvent.pointerEnter(screen.getByTestId('tooltip'));
+      out('tooltip', pen);
+      advance(1000);
+      expect(activeValue()).toMatchObject({ segmentId: 'a', via: 'tap' });
+      fireEvent.pointerDown(screen.getByText('outside'));
       expect(activeValue()).toBeNull();
     });
   });
 
-  it('treats a pen as a mouse', () => {
+  it('opens nothing on a mouse pointerup', () => {
     render(<Harness />);
-    over('a', { pointerType: 'pen' });
-    advance(249);
+    up('a', { pointerType: 'mouse' });
+    advance(1000);
     expect(activeValue()).toBeNull();
-    advance(1);
-    expect(activeValue()).toEqual({ chartId: 1, segmentId: 'a', via: 'hover' });
   });
 
   it('sets no state after unmount', () => {

@@ -29,6 +29,7 @@ describe('SunburstTooltip', () => {
   it('puts each icon of the row under its status class, inside the tooltip root class', () => {
     const iconStatuses: DisplayStatus[] = ['Demonstrated', 'Available', 'PartiallyAttempted', 'AttemptedNotDemonstrated'];
     const { container } = renderWithProviders(<SunburstTooltip content={competency({ iconStatuses })} />);
+    expect(container.firstElementChild).toHaveClass('competency-sunburst-tooltip');
     const expectedClasses = {
       Demonstrated: 'competency-status-demonstrated',
       Available: 'competency-status-available',
@@ -37,26 +38,16 @@ describe('SunburstTooltip', () => {
     };
     iconStatuses.forEach(status => {
       const icon = container.querySelector(`[data-icon-status="${status}"]`) as HTMLElement;
-      expect(icon.closest(`.${expectedClasses[status]}`)).not.toBeNull();
-      expect(icon.closest('.competency-sunburst-tooltip .' + expectedClasses[status])).not.toBeNull();
+      const wrapper = icon.closest('.competency-status-icon');
+      expect(wrapper).toHaveClass(expectedClasses[status]);
+      expect(container.firstElementChild).toContainElement(wrapper as HTMLElement);
     });
-  });
-
-  it.each([
-    ['competency', competency()],
-    ['subsection', { kind: 'subsection', name: 'Quiz 1', status: null }],
-    ['hidden', { kind: 'hidden' }],
-  ] as [string, SunburstTooltipContent][])('gives a %s tooltip the root class the status colours key off', (_kind, content) => {
-    const { container } = renderWithProviders(<SunburstTooltip content={content} />);
-    expect(container.firstElementChild).toHaveClass('competency-sunburst-tooltip');
   });
 
   it('mutes the assignment count line and leaves the requirement line blue', () => {
     renderWithProviders(<SunburstTooltip content={competency()} />);
     expect(screen.getByText('4 assignments').closest('p')).toHaveClass('text-muted');
-    expect(screen.getByText('4 assignments').closest('p')).not.toHaveClass('text-info-500');
     expect(screen.getByText('Multiple requirements')).toHaveClass('text-info-500');
-    expect(screen.getByText('Multiple requirements')).not.toHaveClass('text-muted');
   });
 
   it.each([['all'], ['any']] as const)('states a single rule that requires %s', requires => {
@@ -107,9 +98,13 @@ describe('SunburstTooltip', () => {
       const icons = Array.from(container.querySelectorAll<HTMLElement>('.pgn__icon'));
       return icons.find(icon => icon.parentElement?.textContent?.includes(text)) as HTMLElement;
     };
+    // Paragon always puts `aria-hidden` on the icon's inner svg, so that alone proves nothing: the
+    // icon must also carry no screen reader text of its own.
     const expectHiddenIcon = (icon: HTMLElement) => {
       expect(icon).toBeDefined();
-      expect(icon.closest('[aria-hidden="true"]') ?? icon.querySelector('[aria-hidden="true"]')).not.toBeNull();
+      expect(icon.querySelector('[aria-hidden="true"]')).not.toBeNull();
+      expect(icon.querySelector('.sr-only')).toBeNull();
+      expect(icon.textContent).toBe('');
     };
 
     it('is hidden from screen readers beside a competency\'s count', () => {

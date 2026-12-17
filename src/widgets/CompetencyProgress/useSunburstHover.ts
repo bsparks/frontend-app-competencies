@@ -18,14 +18,14 @@ export interface SunburstHover {
     onPointerLeave: (event: React.PointerEvent) => void;
     onPointerUp: (event: React.PointerEvent) => void;
   };
-  /** Spread on the floating card's wrapper or the panel. Touch pointers are ignored, as on the chart. */
+  /** Spread on the floating card's wrapper or the panel. Touch pointers, and a pen's leave from a tap-opened tooltip, are ignored, as on the chart. */
   tooltipHandlers: {
     onPointerEnter: (event: React.PointerEvent) => void;
     onPointerLeave: (event: React.PointerEvent) => void;
   };
 }
 
-/** How long a mouse pointer must stay over the segments before the first tooltip shows. */
+/** How long a mouse or hovering pen must stay over the segments before the first tooltip shows. */
 export const FIRST_SHOW_PAUSE_MS = 250;
 /** How long after the pointer leaves the segments and the tooltip before an open tooltip closes. */
 export const CLOSE_GRACE_MS = 150;
@@ -39,19 +39,27 @@ const TOOLTIP_SELECTOR = '[data-sunburst-tooltip]';
 
 const sameTarget = (a: Target | null, b: Target) => a !== null && a.chartId === b.chartId && a.segmentId === b.segmentId;
 
+// A pen that cannot hover fires a leave when it lifts from a tap, so a tap-opened tooltip must ignore it.
+const isPenLeavingTap = (event: React.PointerEvent, active: ActiveSegment | null) => (
+  event.pointerType === 'pen' && active?.via === 'tap'
+);
+
 const segmentOf = (target: EventTarget | null) => (
   target instanceof Element ? target.closest(SEGMENT_SELECTOR)?.getAttribute('data-segment-id') ?? null : null
 );
 
 /**
- * Holds the page's single active sunburst segment, shown by a mouse or pen hovering it or by a touch tap.
+ * Holds the page's single active sunburst segment, shown by a hovering mouse or pen or by a touch
+ * or pen tap.
  *
- * A mouse pointer waits `FIRST_SHOW_PAUSE_MS` over a segment before the first tooltip, switches segments at
- * once while one shows, and closes `CLOSE_GRACE_MS` after leaving the segments and the tooltip. A tap
- * activates a segment at once. While a tooltip is open, a press outside the segments and the tooltip, or
- * Escape, closes it; after Escape with the pointer on a segment, that segment stays closed until the pointer
- * enters another segment or leaves the chart. `dismiss` closes it from outside. Timers and document
- * listeners are removed on unmount.
+ * A mouse, or a pen that hovers, waits `FIRST_SHOW_PAUSE_MS` over a segment before the first
+ * tooltip, and the wait restarts when it moves to another segment. Once a tooltip shows, it
+ * switches segments at once and closes `CLOSE_GRACE_MS` after the pointer leaves the segments and
+ * the tooltip. A touch or pen tap activates a segment at once, and a tap-opened tooltip ignores a
+ * pen's leave events. While a tooltip is open, a press outside the segments and the tooltip, or
+ * Escape, closes it; after Escape with the pointer on a segment, that segment stays closed until
+ * the pointer enters another segment, leaves the chart, or moves over the chart's background.
+ * `dismiss` closes it from outside. Timers and document listeners are removed on unmount.
  */
 export const useSunburstHover = (): SunburstHover => {
   const [active, setActive] = useState<ActiveSegment | null>(null);
@@ -95,18 +103,17 @@ export const useSunburstHover = (): SunburstHover => {
       }
       return;
     }
-    pendingTarget.current = target;
-    if (pauseTimer.current === null) {
-      pauseTimer.current = setTimeout(() => {
-        const pending = pendingTarget.current;
-        pauseTimer.current = null;
-        pendingTarget.current = null;
-        if (pending) {
-          activate({ ...pending, via: 'hover' });
-        }
-      }, FIRST_SHOW_PAUSE_MS);
+    if (sameTarget(pendingTarget.current, target)) {
+      return;
     }
-  }, [activate, cancelGrace]);
+    cancelPause();
+    pendingTarget.current = target;
+    pauseTimer.current = setTimeout(() => {
+      pauseTimer.current = null;
+      pendingTarget.current = null;
+      activate({ ...target, via: 'hover' });
+    }, FIRST_SHOW_PAUSE_MS);
+  }, [activate, cancelGrace, cancelPause]);
 
   const leave = useCallback(() => {
     cancelPause();
@@ -126,6 +133,7 @@ export const useSunburstHover = (): SunburstHover => {
       const segmentId = segmentOf(event.target);
       isPointerOnSegment.current = segmentId !== null;
       if (segmentId === null) {
+        escapeClosed.current = null;
         leave();
       } else {
         enter({ chartId, segmentId });
@@ -137,10 +145,12 @@ export const useSunburstHover = (): SunburstHover => {
       }
       isPointerOnSegment.current = false;
       escapeClosed.current = null;
-      leave();
+      if (!isPenLeavingTap(event, activeRef.current)) {
+        leave();
+      }
     },
     onPointerUp: (event: React.PointerEvent) => {
-      if (event.pointerType !== 'touch') {
+      if (event.pointerType !== 'touch' && event.pointerType !== 'pen') {
         return;
       }
       const segmentId = segmentOf(event.target);
@@ -148,7 +158,7 @@ export const useSunburstHover = (): SunburstHover => {
         return;
       }
       const target = { chartId, segmentId };
-      if (sameTarget(activeRef.current, target)) {
+      if (sameTarget(activeRef.current, target) && activeRef.current?.via === 'tap') {
         return;
       }
       cancelPause();
@@ -165,7 +175,7 @@ export const useSunburstHover = (): SunburstHover => {
       }
     },
     onPointerLeave: (event: React.PointerEvent) => {
-      if (event.pointerType !== 'touch') {
+      if (event.pointerType !== 'touch' && !isPenLeavingTap(event, activeRef.current)) {
         leave();
       }
     },

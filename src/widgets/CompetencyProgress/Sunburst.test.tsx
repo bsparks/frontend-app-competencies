@@ -7,9 +7,8 @@ import {
 } from '@src/tests/competencyFixtures';
 import { collectUnexpectedConsoleErrors, expectNoUnexpectedConsoleErrors } from '@src/tests/libraryTestNoise';
 import renderWithProviders from '@src/tests/renderWithProviders';
-import type { CompetencyStatuses, RawCriterion } from '@src/data/types';
+import type { CompetencyStatuses, RawCriterion, TaxonomySection } from '@src/data/types';
 import { buildSunburstTree } from '@src/data/buildSunburstTree';
-import { sunburstLitIds } from '@src/data/sunburstTooltip';
 import Sunburst from './Sunburst';
 import { layoutSunburst } from './sunburstGeometry';
 
@@ -42,8 +41,22 @@ const statuses: CompetencyStatuses = {
   ]),
 };
 
+const chartFor = (chartSection: TaxonomySection, chartStatuses: CompetencyStatuses, diameter: number, rtl = false) => {
+  const tree = buildSunburstTree(chartSection, chartStatuses);
+  return {
+    taxonomyId: chartSection.taxonomyId,
+    ...tree,
+    segments: layoutSunburst(tree.nodes, tree.tagRingCount, diameter, rtl),
+  };
+};
+
 const renderChart = (diameter = 320, showTaxonomyName = false) => renderWithProviders(
-  <Sunburst section={section} statuses={statuses} diameter={diameter} showTaxonomyName={showTaxonomyName} />,
+  <Sunburst
+    section={section}
+    chart={chartFor(section, statuses, diameter)}
+    diameter={diameter}
+    showTaxonomyName={showTaxonomyName}
+  />,
 );
 const segment = (container: HTMLElement, id: string) => container.querySelector(`path[data-segment-id="${id}"]`);
 
@@ -121,7 +134,7 @@ describe('Sunburst', () => {
       stubWidths(WORD_WIDTH);
       const chart = (diameter: number) => (
         <IntlProvider locale="en">
-          <Sunburst section={section} statuses={statuses} diameter={diameter} showTaxonomyName={false} />
+          <Sunburst section={section} chart={chartFor(section, statuses, diameter)} diameter={diameter} showTaxonomyName={false} />
         </IntlProvider>
       );
       const { container, rerender } = render(chart(320));
@@ -139,7 +152,7 @@ describe('Sunburst', () => {
     const { container } = render(
       <IntlProvider locale="ar" onError={() => {}}>
         <QueryClientProvider client={new QueryClient()}>
-          <Sunburst section={section} statuses={statuses} diameter={320} showTaxonomyName={false} />
+          <Sunburst section={section} chart={chartFor(section, statuses, 320, true)} diameter={320} showTaxonomyName={false} />
         </QueryClientProvider>
       </IntlProvider>,
     );
@@ -162,20 +175,25 @@ describe('Sunburst', () => {
   });
 
   describe('active segment', () => {
-    const { nodes, tagRingCount } = buildSunburstTree(section, statuses);
+    const { nodes } = buildSunburstTree(section, statuses);
     const chart = (props: Partial<React.ComponentProps<typeof Sunburst>>, diameter = 400) => (
       <IntlProvider locale="en">
-        <Sunburst section={section} statuses={statuses} diameter={diameter} showTaxonomyName={false} {...props} />
+        <Sunburst
+          section={section}
+          chart={chartFor(section, statuses, diameter)}
+          diameter={diameter}
+          showTaxonomyName={false}
+          {...props}
+        />
       </IntlProvider>
     );
     const dimmedIds = (container: HTMLElement) => Array.from(container.querySelectorAll('path[data-dimmed]'))
       .map(path => path.getAttribute('data-segment-id')).sort();
+    const anchorOf = (container: HTMLElement) => container.querySelector('.competency-sunburst-anchor') as HTMLElement;
 
     it('fades every path outside the active branch', () => {
       const { container, rerender } = render(chart({ activeSegmentId: 'tag-1' }));
-      const lit = sunburstLitIds(nodes, 'tag-1');
-      expect(dimmedIds(container)).toEqual(nodes.filter(node => !lit.has(node.id)).map(node => node.id).sort());
-      expect(dimmedIds(container).length).toBeGreaterThan(0);
+      expect(dimmedIds(container)).toEqual(['criterion-4', 'criterion-5', 'criterion-6', 'tag-2', 'tag-3']);
       rerender(chart({ activeSegmentId: null }));
       expect(dimmedIds(container)).toEqual([]);
     });
@@ -185,14 +203,12 @@ describe('Sunburst', () => {
       expect(dimmedIds(container)).toHaveLength(nodes.length);
     });
 
-    it('shows the status icon at the centroid of a long enough segment', () => {
-      const { container } = render(chart({ activeSegmentId: 'tag-1' }, 400));
-      const target = layoutSunburst(nodes, tagRingCount, 400, false).find(s => s.id === 'tag-1')!;
-      const anchor = container.querySelector('.competency-sunburst-anchor') as HTMLElement;
+    it('mounts the anchor box from the start, hidden from screen readers, with no icon while inactive', () => {
+      const { container } = render(chart({}));
+      const anchor = anchorOf(container);
+      expect(anchor).toBeInTheDocument();
       expect(anchor).toHaveAttribute('aria-hidden', 'true');
-      expect(anchor.querySelectorAll('.pgn__icon')).toHaveLength(1);
-      expect(anchor.style.left).toBe(`${200 + target.centroid.x}px`);
-      expect(anchor.style.top).toBe(`${200 + target.centroid.y}px`);
+      expect(anchor).toBeEmptyDOMElement();
     });
 
     it('keeps an empty anchor on a segment shorter than 22px', () => {
@@ -205,96 +221,60 @@ describe('Sunburst', () => {
         }),
         makeOutline(Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`u${i}`, `u${i}`]))),
       );
-      const { container } = render(chart({ section: crowded, activeSegmentId: 'criterion-1' }, 240));
-      const anchor = container.querySelector('.competency-sunburst-anchor') as HTMLElement;
+      const { container } = render(chart({
+        section: crowded, chart: chartFor(crowded, statuses, 240), diameter: 240, activeSegmentId: 'criterion-1',
+      }));
+      const anchor = anchorOf(container);
       expect(anchor).toBeInTheDocument();
       expect(anchor.querySelector('.pgn__icon')).toBeNull();
-    });
-
-    it('reports the anchor and clears it', () => {
-      const onActive = jest.fn();
-      const { container, rerender } = render(chart({ activeSegmentId: 'tag-1', onActive }));
-      const anchor = container.querySelector('.competency-sunburst-anchor');
-      expect(onActive).toHaveBeenCalledTimes(1);
-      expect(onActive).toHaveBeenLastCalledWith(
-        expect.objectContaining({ anchor, segment: expect.objectContaining({ id: 'tag-1' }), nodes }),
-      );
-      rerender(chart({ activeSegmentId: null, onActive }));
-      expect(onActive).toHaveBeenCalledTimes(2);
-      expect(onActive).toHaveBeenLastCalledWith(null);
-    });
-
-    it('reports the fresh segment when the statuses change under the same active segment', () => {
-      const onActive = jest.fn();
-      const { rerender } = render(chart({ activeSegmentId: 'tag-1', onActive }));
-      expect(onActive).toHaveBeenCalledTimes(1);
-      rerender(chart({ activeSegmentId: 'tag-1', onActive }));
-      expect(onActive).toHaveBeenCalledTimes(1);
-      const changed: CompetencyStatuses = { tags: new Map(), criteria: new Map() };
-      rerender(chart({ activeSegmentId: 'tag-1', onActive, statuses: changed }));
-      expect(onActive).toHaveBeenCalledTimes(2);
-      const fresh = buildSunburstTree(section, changed);
-      expect(onActive).toHaveBeenLastCalledWith(expect.objectContaining({
-        segment: expect.objectContaining({ id: 'tag-1' }), nodes: fresh.nodes,
-      }));
     });
 
     it('adds nothing focusable', () => {
       const handlers = { onPointerOver: jest.fn(), onPointerLeave: jest.fn(), onPointerUp: jest.fn() };
       const { container } = render(chart({ activeSegmentId: 'tag-1', svgHandlers: handlers }));
-      expect(container.querySelector('.competency-sunburst-anchor')).toBeInTheDocument();
+      expect(anchorOf(container)).toBeInTheDocument();
       expect(container.querySelectorAll('[tabindex], a, button')).toHaveLength(0);
     });
 
-    it('keeps one anchor element across a switch of segment, moved to the new centroid', () => {
-      const { container, rerender } = render(chart({ activeSegmentId: 'tag-1' }));
-      const anchor = container.querySelector('.competency-sunburst-anchor') as HTMLElement;
-      const target = layoutSunburst(nodes, tagRingCount, 400, false).find(s => s.id === 'criterion-1')!;
+    it('keeps one anchor element, moving it to the active segment\'s centroid and showing its icon', () => {
+      // At 400px, tag-1 centers 97.9px right of and above the middle, and criterion-1 45.4px right and 169.5px above.
+      const expectAnchorAt = (anchor: HTMLElement, left: number, top: number) => {
+        expect(parseFloat(anchor.style.left)).toBeCloseTo(left, 1);
+        expect(parseFloat(anchor.style.top)).toBeCloseTo(top, 1);
+      };
+      const { container, rerender } = render(chart({}));
+      const anchor = anchorOf(container);
+      expectAnchorAt(anchor, 200, 200);
+      rerender(chart({ activeSegmentId: 'tag-1' }));
+      expect(anchorOf(container)).toBe(anchor);
+      expect(anchor).toHaveAttribute('aria-hidden', 'true');
+      expect(anchor.querySelectorAll('.pgn__icon')).toHaveLength(1);
+      expectAnchorAt(anchor, 297.9, 102.1);
       rerender(chart({ activeSegmentId: 'criterion-1' }));
-      expect(container.querySelector('.competency-sunburst-anchor')).toBe(anchor);
-      expect(anchor.style.left).toBe(`${200 + target.centroid.x}px`);
-      expect(anchor.style.top).toBe(`${200 + target.centroid.y}px`);
+      expect(anchorOf(container)).toBe(anchor);
+      expectAnchorAt(anchor, 245.4, 30.5);
+      rerender(chart({ activeSegmentId: null }));
+      expect(anchorOf(container)).toBe(anchor);
+      expect(anchor.querySelector('.pgn__icon')).toBeNull();
     });
 
-    it('only reports a connected anchor placed at the reported segment\'s centroid', () => {
-      const reports: { connected: boolean; left: string; top: string; id: string }[] = [];
-      const onActive = jest.fn((info: Parameters<NonNullable<React.ComponentProps<typeof Sunburst>['onActive']>>[0]) => {
-        if (info) {
-          reports.push({
-            connected: info.anchor.isConnected,
-            left: info.anchor.style.left,
-            top: info.anchor.style.top,
-            id: info.segment.id,
-          });
-        }
-      });
-      const { rerender } = render(chart({ activeSegmentId: 'tag-1', onActive }));
-      rerender(chart({ activeSegmentId: 'criterion-1', onActive }));
-      rerender(chart({ activeSegmentId: 'tag-2', onActive }));
-      const laidOut = layoutSunburst(nodes, tagRingCount, 400, false);
-      expect(reports.map(report => report.id)).toEqual(['tag-1', 'criterion-1', 'tag-2']);
-      reports.forEach(report => {
-        const target = laidOut.find(s => s.id === report.id)!;
-        expect(report.connected).toBe(true);
-        expect(report.left).toBe(`${200 + target.centroid.x}px`);
-        expect(report.top).toBe(`${200 + target.centroid.y}px`);
-      });
-    });
-
-    it('reports null when a chart holding the active segment unmounts', () => {
-      const onActive = jest.fn();
-      const { unmount } = render(chart({ activeSegmentId: 'tag-1', onActive }));
-      expect(onActive).toHaveBeenCalledTimes(1);
+    it('hands the anchor element to onAnchor on mount, and null on unmount', () => {
+      const onAnchor = jest.fn();
+      const { container, unmount } = render(chart({ onAnchor }));
+      expect(onAnchor).toHaveBeenCalledTimes(1);
+      expect(onAnchor).toHaveBeenLastCalledWith(section.taxonomyId, anchorOf(container));
       unmount();
-      expect(onActive).toHaveBeenCalledTimes(2);
-      expect(onActive).toHaveBeenLastCalledWith(null);
+      expect(onAnchor).toHaveBeenCalledTimes(2);
+      expect(onAnchor).toHaveBeenLastCalledWith(section.taxonomyId, null);
     });
 
-    it('reports nothing on unmount when nothing was active', () => {
-      const onActive = jest.fn();
-      const { unmount } = render(chart({ onActive }));
-      unmount();
-      expect(onActive).not.toHaveBeenCalled();
+    it('does not call onAnchor again for a re-render with equal props, or a change of active segment', () => {
+      const onAnchor = jest.fn();
+      const { rerender } = render(chart({ onAnchor }));
+      rerender(chart({ onAnchor }));
+      rerender(chart({ onAnchor, activeSegmentId: 'tag-1' }));
+      rerender(chart({ onAnchor, activeSegmentId: 'criterion-1' }));
+      expect(onAnchor).toHaveBeenCalledTimes(1);
     });
   });
 });

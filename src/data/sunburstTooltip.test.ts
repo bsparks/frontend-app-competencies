@@ -130,8 +130,7 @@ describe('buildSunburstTooltip', () => {
       );
       const content = tooltip(tree, 'tag-1');
       expect(content).toMatchObject({ count: total });
-      expect(content.kind === 'competency' && content.iconStatuses?.length).toEqual(listed ?? undefined);
-      expect(content.kind === 'competency' && content.iconStatuses === null).toBe(listed === null);
+      expect(content.kind === 'competency' && (content.iconStatuses?.length ?? null)).toBe(listed);
     });
 
     it('reads zero assignments for a tag with no groups and no rows', () => {

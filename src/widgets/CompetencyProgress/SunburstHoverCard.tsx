@@ -30,8 +30,12 @@ interface SunburstHoverCardProps {
   positionKey: string;
   placement: 'left' | 'right';
   content: SunburstTooltipContent;
-  /** Adds a transparent strip between the card and the anchor, so the pointer can cross the gap. */
-  hasStrip: boolean;
+  /**
+   * Turns on the transparent bridge across the gap between the card and the anchor, so the pointer
+   * can cross it. Off, the bridge stays mounted and lets the pointer through: Popper places an arrow
+   * element only when the card is created or its placement changes.
+   */
+  hasBridge: boolean;
   handlers: SunburstHover['tooltipHandlers'];
 }
 
@@ -42,7 +46,7 @@ interface SunburstHoverCardProps {
  * `positionKey` changes and `anchor` is the same element, moving to follow it.
  */
 const SunburstHoverCard = ({
-  anchor, positionKey, placement, content, hasStrip, handlers,
+  anchor, positionKey, placement, content, hasBridge, handlers,
 }: SunburstHoverCardProps) => {
   const popperRef = useRef<{ scheduleUpdate: () => void } | null>(null);
   // Runs after the Overlay has rendered with this key's content and the anchor has moved, so Popper
@@ -60,13 +64,14 @@ const SunburstHoverCard = ({
       transition={false}
       popperConfig={{
         modifiers: [
+          // Sunburst.scss sizes the bridge from this 20px offset.
           { name: 'offset', options: { offset: [0, 20] } },
           { name: 'flip', options: { fallbackPlacements: [placement === 'right' ? 'left' : 'right', 'top', 'bottom'] } },
           { name: 'preventOverflow', options: { altAxis: true, padding: 16 } },
         ],
       }}
     >
-      {({ ref, style, placement: finalPlacement, popper }) => {
+      {({ ref, style, placement: finalPlacement, popper, arrowProps }) => {
         popperRef.current = popper;
         return (
           <div
@@ -74,9 +79,14 @@ const SunburstHoverCard = ({
             style={style}
             data-sunburst-tooltip=""
             data-placement={finalPlacement}
-            className={`competency-sunburst-card${hasStrip ? ' competency-sunburst-card-strip' : ''}`}
+            className="competency-sunburst-card"
             {...handlers}
           >
+            <div
+              className={`competency-sunburst-card-bridge${hasBridge ? '' : ' competency-sunburst-card-bridge-off'}`}
+              ref={arrowProps.ref}
+              style={arrowProps.style}
+            />
             <Card className="p-2.5">
               <SunburstTooltip content={content} />
             </Card>

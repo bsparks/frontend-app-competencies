@@ -19,6 +19,8 @@
 .competency-sunburst-anchor {
   width: 22px;
   height: 22px;
+  // The inline `left` is already mirrored for right-to-left, so the build must not mirror this.
+  /*! rtl:ignore */
   transform: translate(-50%, -50%);
   pointer-events: none;
 
@@ -46,57 +48,63 @@
   }
 }
 
-.competency-sunburst-legend,
-.competency-sunburst-anchor,
-.competency-sunburst-tooltip {
-  // The tooltip's own status oval (a `.badge`) keeps the colours StatusOval.scss gives it.
-  .competency-status-available:not(.badge) .pgn__icon {
+// The bare status icons: the legend entries, the anchor's icon, and the tooltip's icon row. The
+// status oval is a Paragon `.badge` with the same status class and is not one of them.
+.competency-status-icon {
+  &.competency-status-available .pgn__icon {
     color: var(--pgn-color-gray-600);
 
     svg { fill: var(--competency-status-available); }
   }
 
-  .competency-status-partially-attempted:not(.badge) .pgn__icon { color: var(--competency-status-partially-attempted); }
-  .competency-status-not-demonstrated:not(.badge) .pgn__icon { color: var(--competency-status-not-demonstrated); }
-  .competency-status-demonstrated:not(.badge) .pgn__icon { color: var(--competency-status-demonstrated); }
+  &.competency-status-partially-attempted .pgn__icon { color: var(--competency-status-partially-attempted); }
+  &.competency-status-not-demonstrated .pgn__icon { color: var(--competency-status-not-demonstrated); }
+  &.competency-status-demonstrated .pgn__icon { color: var(--competency-status-demonstrated); }
 }
 
 .competency-sunburst-card {
   width: 265px;
   max-width: calc(100vw - 32px);
-  z-index: 1060;
+  z-index: var(--pgn-elevation-popover-zindex);
 }
 
-// A transparent strip on the side facing the anchor, so the pointer can cross the gap to the card.
-.competency-sunburst-card-strip::before {
-  content: "";
+// The bridge sits on the side of the card that faces the anchor, which Popper picks as a physical
+// side in either direction, so the build must not mirror these rules.
+/*! rtl:begin:ignore */
+// A transparent bridge across the gap between the card and the anchor, so the pointer can cross
+// it. Popper's arrow modifier places it along the card's edge, level with the anchor. It is 31px
+// across, the 20px offset in SunburstHoverCard.tsx plus half the 22px anchor box, and 22px along
+// the edge.
+.competency-sunburst-card-bridge {
   position: absolute;
 }
 
-.competency-sunburst-card-strip[data-placement^="right"]::before {
-  top: 0;
-  bottom: 0;
+// Off, for a tap-opened card: the bridge stays mounted but lets the pointer through.
+.competency-sunburst-card-bridge-off {
+  pointer-events: none;
+}
+
+.competency-sunburst-card[data-placement^="right"] .competency-sunburst-card-bridge {
   right: 100%;
   width: 31px;
+  height: 22px;
 }
 
-.competency-sunburst-card-strip[data-placement^="left"]::before {
-  top: 0;
-  bottom: 0;
+.competency-sunburst-card[data-placement^="left"] .competency-sunburst-card-bridge {
   left: 100%;
   width: 31px;
+  height: 22px;
 }
 
-.competency-sunburst-card-strip[data-placement^="top"]::before {
-  left: 0;
-  right: 0;
+.competency-sunburst-card[data-placement^="top"] .competency-sunburst-card-bridge {
   top: 100%;
+  width: 22px;
   height: 31px;
 }
 
-.competency-sunburst-card-strip[data-placement^="bottom"]::before {
-  left: 0;
-  right: 0;
+.competency-sunburst-card[data-placement^="bottom"] .competency-sunburst-card-bridge {
   bottom: 100%;
+  width: 22px;
   height: 31px;
 }
+/*! rtl:end:ignore */
