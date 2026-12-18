@@ -1,0 +1,66 @@
+import { defineMessages } from '@openedx/frontend-base';
+
+const messages = defineMessages({
+  groupAll: {
+    id: 'competencies.progress.groupAll',
+    defaultMessage: 'Complete all of the following',
+    description: 'Line above a criteria group that requires every rule box to be met',
+  },
+  groupAny: {
+    id: 'competencies.progress.groupAny',
+    defaultMessage: 'Complete any of the following',
+    description: 'Line above a criteria group that requires at least one rule box to be met',
+  },
+  groupAllWithRule: {
+    id: 'competencies.progress.groupAllWithRule',
+    defaultMessage: 'Complete all of the following {rule}',
+    description: 'Line above an all-of group with its rule text, such as "at 80% or better"',
+  },
+  groupAnyWithRule: {
+    id: 'competencies.progress.groupAnyWithRule',
+    defaultMessage: 'Complete any of the following {rule}',
+    description: 'Line above an any-of group with its rule text, such as "at 80% or better"',
+  },
+  ruleAtOrAbove: {
+    id: 'competencies.progress.ruleAtOrAbove',
+    defaultMessage: 'at {score} or better',
+    description: 'Rule text for a minimum score; {score} is a percentage',
+  },
+  ruleAtOrBelow: {
+    id: 'competencies.progress.ruleAtOrBelow',
+    defaultMessage: 'at {score} or lower',
+    description: 'Rule text for a maximum score; {score} is a percentage',
+  },
+  ruleExactly: {
+    id: 'competencies.progress.ruleExactly',
+    defaultMessage: 'at exactly {score}',
+    description: 'Rule text for an exact score; {score} is a percentage',
+  },
+  ruleOther: {
+    id: 'competencies.progress.ruleOther',
+    defaultMessage: 'Other requirements',
+    description: 'Line above the subsections of a rule box whose scoring rule the page cannot describe',
+  },
+  separatorAnd: {
+    id: 'competencies.progress.separatorAnd',
+    defaultMessage: 'And',
+    description: 'Separator shown between tag groups that must all be met',
+  },
+  separatorOr: {
+    id: 'competencies.progress.separatorOr',
+    defaultMessage: 'Or',
+    description: 'Separator shown between tag groups of which any may be met',
+  },
+  hiddenSubsections: {
+    id: 'competencies.progress.hiddenSubsections',
+    defaultMessage: '{count, plural, one {# more subsection that isn\'t visible to you} other {# more subsections that aren\'t visible to you}}',
+    description: 'Note on how many subsections of a rule box the learner cannot see',
+  },
+  competencyIconLabel: {
+    id: 'competencies.progress.competencyIconLabel',
+    defaultMessage: 'Competency',
+    description: 'Accessible label of the icon that marks a competency',
+  },
+});
+
+export default messages;

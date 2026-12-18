@@ -28,8 +28,9 @@ tab of the Learning frontend app.
 The app adds two widgets to the Learning app's Progress tab: a competency
 progress panel at the top of the main column, above the course completion
 card, and a competency summary at the top of the right column, above the
-certificate status panel.  Both are placeholders for now, and both appear on
-every course's Progress tab.
+certificate status panel.  The main-column panel shows the course's competency
+criteria, grouped by taxonomy, and renders nothing for a course without them.
+The summary is still a placeholder, and appears on every course's Progress tab.
 
 This package is a `frontend-base`_ application: a library that plugs into
 the Open edX frontend shell rather than a standalone webpack-bundled MFE.
@@ -126,12 +127,17 @@ the LMS that starts with ``course-v1:``.
 
 To see what course staff see when they view a learner's progress, log in as
 a user with staff access to the course and add the learner's user ID to the
-address: ``.../progress/<user id>``.  Both widgets then also show a
+address: ``.../progress/<user id>``.  The summary then also shows a
 ``Learner:`` line with that ID.  This needs a version of the Learning app
 that passes ``targetUserId`` to the two slots.  With an older version, the
 line does not appear.  To find a user ID, go to the ``/admin/auth/user/``
 page of the LMS's Django admin and open the user.  The number in the address
 of the user's page is the ID.
+
+The competency panel shows nothing until the LMS serves
+``/api/cbe/v1/courses/<course>/criteria/``, which
+`openedx-core PR 949 <https://github.com/openedx/openedx-core/pull/949>`__
+adds and which is not merged yet.
 
 .. _frontend-template-site: https://github.com/openedx/frontend-template-site
 .. _Local Development with Workspaces: https://github.com/openedx/frontend-template-site#local-development-with-workspaces
@@ -164,6 +170,8 @@ The layout follows the standard `frontend-base app layout`_:
 - ``src/app.ts`` - the app configuration imported by ``site.config.*.tsx``
 - ``src/constants.ts`` - the app's ``appId``, and the IDs of its widgets and
   of the Learning slots they go into
+- ``src/data/`` - the LMS requests, the transforms that build the competency
+  cards, the response and card types, and the hooks the widgets use
 - ``src/index.ts`` - the package's public exports (this is a library)
 - ``src/slots.tsx`` - the slot operations the app applies to the shell
 - ``src/slots/`` - the slots this app offers to consumers
